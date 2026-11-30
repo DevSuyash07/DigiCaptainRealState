@@ -13,12 +13,18 @@ import AuthModal from './components/AuthModal';
 import ShortlistDrawer from './components/ShortlistDrawer';
 import Footer from './components/Footer';
 import { 
-  INITIAL_PROPERTIES, 
   BUDGET_RANGES, 
   PROPERTY_TYPES,
   getPropertySlug,
   findPropertyBySlug
 } from './data/mockProperties';
+// API rows ko UI ki shape me laata hai, aur decide karta hai ki sample
+// listings public feed me aane dein ya nahi (default: nahi).
+import {
+  normalizeApiProperties,
+  SAMPLE_FEED,
+  cityMatches
+} from './data/propertyApi';
 import {
   mergeStoredProperties,
   saveLocalListing,
@@ -51,9 +57,10 @@ import {
 } from 'lucide-react';
 
 export default function App() {
-  // Samples, plus every listing this browser posted and every edit it saved,
-  // so a refresh no longer throws the person's own work away.
-  const [properties, setProperties] = useState(() => mergeStoredProperties(INITIAL_PROPERTIES));
+  // Every listing this browser posted and every edit it saved, so a refresh no
+  // longer throws the person's own work away. The built-in samples are only
+  // part of this when VITE_SHOW_SAMPLE_LISTINGS is on — see src/data/propertyApi.js.
+  const [properties, setProperties] = useState(() => mergeStoredProperties(SAMPLE_FEED));
   const [dataSource, setDataSource] = useState('loading'); // 'loading' | 'live' | 'offline'
   const [apiError, setApiError] = useState('');
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
@@ -133,13 +140,22 @@ export default function App() {
             ? payload.properties
             : null;
         if (live && live.length > 0) {
-          // Merge with initial rich data, then re-apply this browser's own
-          // saved listings and edits on top so the fetch does not wipe them.
-          setProperties(mergeStoredProperties([...live, ...INITIAL_PROPERTIES]));
+          // Database rows first, mapped into the shape the cards and filters
+          // read, then this browser's own listings and edits on top.
+          setProperties(
+            mergeStoredProperties([...normalizeApiProperties(live), ...SAMPLE_FEED])
+          );
           setDataSource('live');
+        } else if (live) {
+          // The API answered properly and the database simply has no listings
+          // yet. That is not a failure — and it must not be covered up with
+          // demo listings, so the feed stays empty and says why.
+          setProperties(mergeStoredProperties(SAMPLE_FEED));
+          setDataSource('empty');
+          setApiError('');
         } else {
           setDataSource('offline');
-          setApiError('API reachable but returned no listings');
+          setApiError('the properties API replied in a shape this app does not understand');
         }
       })
       .catch((err) => {
@@ -235,7 +251,8 @@ export default function App() {
   // Filtered Properties for Home preview
   const filteredProperties = useMemo(() => {
     return properties.filter((prop) => {
-      if (selectedCity && prop.city !== selectedCity) {
+      // Gurgaon / Noida / Faridabad ko bhi "Delhi NCR" maana jaata hai.
+      if (selectedCity && !cityMatches(prop.city, selectedCity)) {
         if (!searchQuery) return false;
       }
       if (activeTab === 'rent' && prop.purpose !== 'rent') return false;
@@ -473,7 +490,7 @@ export default function App() {
           />
 
           {/* Market Intelligence / Trending Localities */}
-          <LocalityCards onSelectLocality={handleSelectLocality} />
+          <LocalityCards onSelectLocality={handleSelectLocality} properties={properties} />
 
           {/* Collection Showcase Banner */}
           <section className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
@@ -522,6 +539,44 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {/* Where these listings came from — a sample is never passed off as live */}
+            {dataSource === 'offline' && (
+              <div className="mb-6 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-semibold">
+                  <span className="font-black uppercase tracking-wide">Listings could not be loaded</span>
+                  <span className="block font-medium mt-0.5">
+                    The properties API did not answer{apiError ? ` (${apiError})` : ''}. Nothing below is
+                    a stand-in for it — this page stays empty until the API responds.
+                  </span>
+                </p>
+                <button
+                  onClick={loadProperties}
+                  className="shrink-0 inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Try again</span>
+                </button>
+              </div>
+            )}
+
+            {dataSource === 'empty' && (
+              <div className="mb-6 bg-slate-100 border border-slate-200 text-slate-700 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-semibold">
+                  <span className="font-black uppercase tracking-wide">No properties listed yet</span>
+                  <span className="block font-medium mt-0.5">
+                    The properties API is connected and the database currently holds no listings.
+                    Post one and it will appear here for every visitor.
+                  </span>
+                </p>
+                <button
+                  onClick={() => setIsPostPropertyOpen(true)}
+                  className="shrink-0 bg-brand-600 hover:bg-brand-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition"
+                >
+                  Post a Property
+                </button>
+              </div>
+            )}
 
             {/* Results Bar & Sorting */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
