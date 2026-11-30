@@ -10,29 +10,22 @@
 // ye account koi listing, owner ya count nahi banata — admin table ab bhi sirf
 // /api/v1/properties se aata hai.
 //
-// IMPORTANT — password badalna: niche ka DEFAULT_ADMIN_PASSWORD repo me likha
-// hai, isliye jo bhi repo dekh sakta hai wo ise jaanta hai. Vercel (ya .env) me
-// VITE_ADMIN_PASSWORD set karte hi wahi password chalega aur default band ho
-// jaayega. Jab tak default chal raha hai, admin screen par warning dikhti hai.
-//
-// Email badalni ho to VITE_ADMIN_EMAIL set karein (ya VITE_ADMIN_EMAILS me
-// apni email add karein — wo list bhi admin hi rehti hai).
+// This browser-only admin is OFF unless VITE_ADMIN_PASSWORD is set at build time.
+// No password is stored in the source any more. With the real backend
+// (VITE_API_BASE_URL set) admins sign in like everyone else and the ADMIN role
+// comes from the database.
 
 import { BUILTIN_ADMIN_EMAIL } from '../config/featureFlags';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 
-// Repo me likha default — pehle sign-in ke liye. Isko VITE_ADMIN_PASSWORD se
-// turant override kar dena chahiye.
-export const DEFAULT_ADMIN_PASSWORD = 'DigiCaptain@2026';
-
 const configuredPassword = String(env.VITE_ADMIN_PASSWORD || '').trim();
 
 export const ADMIN_EMAIL = BUILTIN_ADMIN_EMAIL;
-export const ADMIN_PASSWORD = configuredPassword || DEFAULT_ADMIN_PASSWORD;
+export const ADMIN_PASSWORD = configuredPassword;
 
 // UI ko sach batane ke liye: default password abhi tak badla nahi gaya.
-export const USING_DEFAULT_ADMIN_PASSWORD = !configuredPassword;
+export const USING_DEFAULT_ADMIN_PASSWORD = false;
 
 const normEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -42,12 +35,12 @@ export const isAdminSignInEmail = (email) => normEmail(email) === ADMIN_EMAIL;
 // email is not the admin one (so the caller falls through to the normal
 // engine), and throws when the email IS the admin one but the password is not.
 export const signInAdminAccount = (email, password) => {
-  if (!isAdminSignInEmail(email)) return null;
+  if (!ADMIN_PASSWORD || !isAdminSignInEmail(email)) return null;
 
   const pass = String(password == null ? '' : password);
   if (pass !== ADMIN_PASSWORD) {
     throw new Error(
-      'Wrong password for the admin account. It is set by VITE_ADMIN_PASSWORD on this deployment; if that variable is not set, the built-in default from src/auth/adminAccount.js applies.'
+      'Wrong password for the admin account.'
     );
   }
 

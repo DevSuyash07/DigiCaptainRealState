@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import HeroSearch from './components/HeroSearch';
 import LocalityCards from './components/LocalityCards';
@@ -26,6 +26,9 @@ import {
   isLocalListing
 } from './data/propertyStore';
 import { useAuthUser, getStoredUser } from './auth/authStore';
+import { API_AUTH_ENABLED, SHOW_SAMPLE_LISTINGS } from './config/featureFlags';
+import { apiFetch } from './api/client';
+import { apiToUi, uiToApiPatch } from './data/apiProperties';
 import { recordPropertyView, useRecentViews } from './auth/activityStore';
 import { 
   getStoredShortlist, 
@@ -53,7 +56,11 @@ import {
 export default function App() {
   // Samples, plus every listing this browser posted and every edit it saved,
   // so a refresh no longer throws the person's own work away.
-  const [properties, setProperties] = useState(() => mergeStoredProperties(INITIAL_PROPERTIES));
+  const [properties, setProperties] = useState(() =>
+    API_AUTH_ENABLED
+      ? (SHOW_SAMPLE_LISTINGS ? INITIAL_PROPERTIES : [])
+      : mergeStoredProperties(INITIAL_PROPERTIES)
+  );
   const [dataSource, setDataSource] = useState('loading'); // 'loading' | 'live' | 'offline'
   const [apiError, setApiError] = useState('');
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
@@ -117,24 +124,19 @@ export default function App() {
   const loadProperties = useCallback(() => {
     setDataSource('loading');
     setApiError('');
-    fetch('/api/v1/properties')
-      .then((res) => {
-        if (!res.ok) throw new Error(`API responded ${res.status}`);
-        return res.json();
-      })
+    apiFetch('/api/v1/properties?limit=100&sortBy=createdAt&sortOrder=desc')
       .then((data) => {
-        // The API answers { status, data: { properties: [...] } }. It used to be
-        // read as data.data being the array itself, which made every successful
-        // response look like "no listings" and silently fall back to samples.
+        // The API answers { status, data: { properties: [...] } }.
         const payload = data && data.data ? data.data : null;
-        const live = Array.isArray(payload)
-          ? payload
-          : payload && Array.isArray(payload.properties)
-            ? payload.properties
-            : null;
-        if (live && live.length > 0) {
-          // Merge with initial rich data, then re-apply this browser's own
-          // saved listings and edits on top so the fetch does not wipe them.
+        const rows = payload && Array.isArray(payload.properties) ? payload.properties : null;
+        if (!rows) throw new Error('Unexpected API response');
+        const live = rows.map(apiToUi);
+        if (API_AUTH_ENABLED) {
+          // The database is the source of truth. Samples only fill an empty site
+          // (turn them off with VITE_SHOW_SAMPLE_LISTINGS=false).
+          setProperties(SHOW_SAMPLE_LISTINGS ? [...live, ...INITIAL_PROPERTIES] : live);
+          setDataSource('live');
+        } else if (live.length > 0) {
           setProperties(mergeStoredProperties([...live, ...INITIAL_PROPERTIES]));
           setDataSource('live');
         } else {
@@ -156,6 +158,23 @@ export default function App() {
   const propertyMatch = currentPath.match(/^\/property\/(.+)$/);
   const propertySlug = propertyMatch ? propertyMatch[1] : null;
   const currentProperty = propertySlug ? findPropertyBySlug(properties, propertySlug) : null;
+
+  // The list endpoint only returns each cover photo; open a listing and the full
+  // row (all photos, owner contact) is fetched once.
+  const detailFetched = useRef(new Set());
+  const openedApiId = currentProperty && currentProperty.source === 'api' ? String(currentProperty.id) : null;
+  useEffect(() => {
+    if (!openedApiId || detailFetched.current.has(openedApiId)) return;
+    detailFetched.current.add(openedApiId);
+    apiFetch(`/api/v1/properties/${openedApiId}`)
+      .then((data) => {
+        const full = apiToUi(data.data.property);
+        setProperties((prev) =>
+          prev.map((p) => (String(p.id) === openedApiId ? { ...p, ...full } : p))
+        );
+      })
+      .catch(() => {});
+  }, [openedApiId]);
 
   const isCollectionRoute = currentPath === '/collection' || currentPath === '/properties' || currentPath.startsWith('/collection');
 
@@ -282,12 +301,10 @@ export default function App() {
   ]);
 
   const handleAddProperty = (newProp) => {
-    // Written to this browser as well, otherwise the new listing exists only
-    // until the next reload. A plain numeric id means the API already stored
-    // it, and a stale local copy would shadow the real row - so skip those.
-    const isDatabaseId = /^[0-9]+$/.test(String(newProp && newProp.id ? newProp.id : ''));
-    if (!isDatabaseId) saveLocalListing(newProp);
-    setProperties((prev) => [newProp, ...prev]);
+    // A listing from the API is already in the database; only add it to the list.
+    // A browser-only one (API auth off) is also written to this browser.
+    if (newProp && newProp.source !== 'api') saveLocalListing(newProp);
+    setProperties((prev) => [newProp, ...prev.filter((p) => String(p.id) !== String(newProp.id))]);
     navigateTo(`/property/${getPropertySlug(newProp)}`);
   };
 
@@ -297,46 +314,15 @@ export default function App() {
   const isBrowserOnlyListing = (id) =>
     String(id || '').startsWith('prop-') || isLocalListing(id);
 
-  const buildApiPatch = (prop) => {
-    const furnishingMap = {
-      'Fully Furnished': 'FULLY_FURNISHED',
-      'Semi-Furnished': 'SEMI_FURNISHED',
-      Unfurnished: 'UNFURNISHED'
-    };
-    const payload = {
-      title: prop.title,
-      locality: prop.locality,
-      city: prop.city,
-      price: Number(prop.price) || 0
-    };
-    if (prop.description) payload.description = prop.description;
-    if (Number(prop.areaSqFt) > 0) payload.superBuiltUpArea = Number(prop.areaSqFt);
-    const bedrooms = parseInt(String(prop.bhk), 10);
-    if (Number.isFinite(bedrooms)) payload.bedrooms = bedrooms;
-    if (Number(prop.baths) >= 0) payload.bathrooms = Number(prop.baths) || 0;
-    if (Number(prop.balconies) >= 0) payload.balconies = Number(prop.balconies) || 0;
-    if (furnishingMap[prop.furnishing]) payload.furnishingStatus = furnishingMap[prop.furnishing];
-    if (prop.reraId) payload.reraId = prop.reraId;
-    return payload;
-  };
-
   const handleUpdateProperty = async (updated) => {
     if (!isBrowserOnlyListing(updated.id)) {
-      const res = await fetch(`/api/v1/properties/${updated.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(buildApiPatch(updated))
-      });
-      let body = null;
       try {
-        body = await res.json();
+        await apiFetch(`/api/v1/properties/${updated.id}`, {
+          method: 'PATCH',
+          json: uiToApiPatch(updated)
+        });
       } catch (err) {
-        body = null;
-      }
-      if (!res.ok) {
-        const reason = (body && (body.message || body.error)) || `API responded ${res.status}`;
-        throw new Error(`Not saved — the properties API rejected this change: ${reason}`);
+        throw new Error(`Not saved — the properties API rejected this change: ${err.message}`);
       }
     }
 

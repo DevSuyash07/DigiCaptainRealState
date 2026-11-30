@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { isAdminEmail } from '../config/featureFlags';
+import { isAdminEmail, API_AUTH_ENABLED } from '../config/featureFlags';
+import { apiSignOut } from './apiAuth';
 
 const STORAGE_KEY = 'authUser';
 const AUTH_EVENT = 'auth:userchange';
@@ -23,6 +24,7 @@ export function setStoredUser(user) {
 }
 
 export function clearStoredUser() {
+  if (API_AUTH_ENABLED) apiSignOut();
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (e) {}
@@ -36,6 +38,11 @@ export function clearStoredUser() {
 export const LISTER_ROLES = ['OWNER', 'BUILDER', 'AGENT', 'ADMIN'];
 
 export function getUserRole(user) {
+  // Accounts from the real backend carry the role stored in the database.
+  if (user && user.source === 'api') {
+    const apiRole = String(user.role || '').toUpperCase();
+    return !apiRole || apiRole === 'USER' ? 'BUYER' : apiRole;
+  }
   // An admin is decided by VITE_ADMIN_EMAILS, not by what the account itself
   // claims, so the signup role picker can never hand out the admin view.
   if (user && user.email && isAdminEmail(user.email)) return 'ADMIN';

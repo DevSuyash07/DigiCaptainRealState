@@ -44,12 +44,14 @@ export default function AuthModal({ isOpen, onClose }) {
       const account =
         mode === 'login'
           ? await signInWithEmailPassword(email, password)
-          : await registerWithEmailPassword({ email, password, name });
+          : await registerWithEmailPassword({ email, password, name, phone, role });
 
       const signedInEmail = account.email || email;
-      const chosenRole =
-        mode === 'register' ? role : roleForEmail(signedInEmail) || 'BUYER';
-      if (mode === 'register') {
+      const fromApi = account.source === 'api';
+      const chosenRole = fromApi
+        ? account.role
+        : mode === 'register' ? role : roleForEmail(signedInEmail) || 'BUYER';
+      if (!fromApi && mode === 'register') {
         rememberRoleForEmail(signedInEmail, chosenRole);
       }
 
@@ -57,8 +59,9 @@ export default function AuthModal({ isOpen, onClose }) {
         id: account.id,
         name: account.name || name || signedInEmail,
         email: signedInEmail,
-        phone: phone || '',
-        role: chosenRole
+        phone: account.phone || phone || '',
+        role: chosenRole,
+        ...(fromApi ? { source: 'api' } : {})
       });
 
       setMessage(mode === 'login' ? 'Login Successful! Welcome back.' : 'Account created successfully!');
