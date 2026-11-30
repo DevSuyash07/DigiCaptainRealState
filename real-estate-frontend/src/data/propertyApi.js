@@ -232,9 +232,12 @@ export function normalizeApiProperty(row) {
 
   // Already in UI shape (a listing this browser posted, or a sample): leave it
   // exactly as it is rather than re-deriving fields from columns it lacks.
-  if (row.purpose && row.type && row.images && !Array.isArray(row.images[0] && row.images[0].url)) {
-    if (typeof row.images[0] === 'string' || row.images.length === 0) return row;
-  }
+  const alreadyUiShape =
+    row.purpose &&
+    row.type &&
+    Array.isArray(row.images) &&
+    (row.images.length === 0 || typeof row.images[0] === 'string');
+  if (alreadyUiShape) return row;
 
   const owner = row.owner && typeof row.owner === 'object' ? row.owner : null;
   const role = clean(owner && owner.role).toUpperCase();

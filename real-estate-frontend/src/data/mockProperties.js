@@ -67,45 +67,34 @@ export const AMENITIES_LIST = [
   'Covered Car Parking'
 ];
 
+// An editorial shortlist of localities used as shortcuts into the collection
+// page. Deliberately no prices, growth percentages or listing counts here:
+// those were hardcoded and wrong, and LocalityCards.jsx now works them out
+// from the listings actually loaded.
 export const FEATURED_LOCALITIES = [
   {
     name: 'Golf Course Extension, Gurgaon',
     city: 'Delhi NCR',
-    avgPrice: '₹ 14,200 / sq.ft',
-    growth: '+12.4% YoY',
-    propertiesCount: '1,420+ Listings',
     image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Whitefield, Bangalore',
     city: 'Bangalore',
-    avgPrice: '₹ 9,450 / sq.ft',
-    growth: '+15.2% YoY',
-    propertiesCount: '2,890+ Listings',
     image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Bandra West, Mumbai',
     city: 'Mumbai',
-    avgPrice: '₹ 48,000 / sq.ft',
-    growth: '+8.7% YoY',
-    propertiesCount: '980+ Listings',
     image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Gachibowli, Hyderabad',
     city: 'Hyderabad',
-    avgPrice: '₹ 8,900 / sq.ft',
-    growth: '+18.1% YoY',
-    propertiesCount: '1,650+ Listings',
     image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Hinjewadi Phase 1, Pune',
     city: 'Pune',
-    avgPrice: '₹ 7,600 / sq.ft',
-    growth: '+10.5% YoY',
-    propertiesCount: '1,210+ Listings',
     image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=600&q=80',
   },
 ];

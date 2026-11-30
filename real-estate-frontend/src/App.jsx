@@ -13,7 +13,6 @@ import AuthModal from './components/AuthModal';
 import ShortlistDrawer from './components/ShortlistDrawer';
 import Footer from './components/Footer';
 import { 
-  INITIAL_PROPERTIES, 
   BUDGET_RANGES, 
   PROPERTY_TYPES,
   getPropertySlug,
@@ -491,7 +490,7 @@ export default function App() {
           />
 
           {/* Market Intelligence / Trending Localities */}
-          <LocalityCards onSelectLocality={handleSelectLocality} />
+          <LocalityCards onSelectLocality={handleSelectLocality} properties={properties} />
 
           {/* Collection Showcase Banner */}
           <section className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
