@@ -7,7 +7,8 @@ import {
   ChevronLeft, 
   ChevronRight, 
   Share2,
-  Video
+  Video,
+  ImageOff
 } from 'lucide-react';
 import { formatIndianPrice, getPropertySlug } from '../data/mockProperties';
 
@@ -20,14 +21,20 @@ export default function PropertyCard({
 }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+  // A listing from the database can have no photo uploaded yet. Say that
+  // plainly instead of rendering a broken <img> — and never substitute a stock
+  // picture of some other property.
+  const photos = Array.isArray(property.images) ? property.images.filter(Boolean) : [];
+  const photoCount = Math.max(photos.length, 1);
+
   const nextImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev + 1) % property.images.length);
+    setCurrentImageIndex((prev) => (prev + 1) % photoCount);
   };
 
   const prevImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev - 1 + property.images.length) % property.images.length);
+    setCurrentImageIndex((prev) => (prev - 1 + photoCount) % photoCount);
   };
 
   const handleShare = (e) => {
@@ -53,11 +60,18 @@ export default function PropertyCard({
     >
       {/* Left side: Image Carousel Preview */}
       <div className="relative md:w-80 h-56 md:h-auto bg-slate-900 shrink-0 overflow-hidden">
-        <img
-          src={property.images[currentImageIndex] || property.images[0]}
-          alt={property.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
+        {photos.length > 0 ? (
+          <img
+            src={photos[currentImageIndex] || photos[0]}
+            alt={property.title}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-slate-300">
+            <ImageOff className="w-6 h-6 mb-1.5" />
+            <span className="text-[11px] font-semibold">No photo uploaded</span>
+          </div>
+        )}
         
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none"></div>
@@ -112,7 +126,7 @@ export default function PropertyCard({
         </div>
 
         {/* Carousel Prev/Next Controls */}
-        {property.images.length > 1 && (
+        {photos.length > 1 && (
           <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
             <button
               onClick={prevImage}
@@ -130,9 +144,11 @@ export default function PropertyCard({
         )}
 
         {/* Image index pill */}
-        <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-md">
-          {currentImageIndex + 1} / {property.images.length} Photos
-        </div>
+        {photos.length > 0 && (
+          <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-md">
+            {currentImageIndex + 1} / {photos.length} Photos
+          </div>
+        )}
 
         <div className="absolute bottom-3 left-3 text-white text-xs font-semibold drop-shadow">
           Posted {property.postedDate}

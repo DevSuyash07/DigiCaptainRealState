@@ -46,6 +46,7 @@ import {
   formatIndianPrice,
   getPropertySlug 
 } from '../data/mockProperties';
+import { cityMatches } from '../data/propertyApi';
 
 export default function CollectionPage({
   properties = [],
@@ -229,8 +230,8 @@ export default function CollectionPage({
   // Main Filtering logic
   const filteredProperties = useMemo(() => {
     return properties.filter((prop) => {
-      // 1. City Filter
-      if (selectedCity && prop.city !== selectedCity) {
+      // 1. City Filter — Gurgaon / Noida / Faridabad bhi "Delhi NCR" me aate hain
+      if (selectedCity && !cityMatches(prop.city, selectedCity)) {
         if (!searchQuery) return false;
       }
 

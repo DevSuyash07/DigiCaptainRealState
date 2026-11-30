@@ -506,21 +506,29 @@ export function findPropertyBySlug(properties, slug) {
   if (!slug || !properties || !properties.length) return null;
   const cleanSlug = decodeURIComponent(slug).toLowerCase().trim();
 
-  // 1. Direct ID match (e.g. "prop-1")
-  const byId = properties.find((p) => p.id.toLowerCase() === cleanSlug);
+  // Database ids are integers, so every id goes through String() first —
+  // p.id.toLowerCase() threw a TypeError on a live row and took the whole
+  // /property/:slug page down with it.
+  const idOf = (p) => String(p && p.id !== undefined && p.id !== null ? p.id : '').toLowerCase();
+
+  // 1. Direct ID match (e.g. "prop-1" or "12")
+  const byId = properties.find((p) => idOf(p) === cleanSlug);
   if (byId) return byId;
 
   // 2. Slug ending with -id (e.g. "3-bhk-luxury-high-rise-apartment-dlf-the-arbour-prop-1")
   for (const p of properties) {
     const pSlug = getPropertySlug(p).toLowerCase();
-    if (cleanSlug === pSlug || cleanSlug.endsWith(`-${p.id.toLowerCase()}`)) {
+    if (cleanSlug === pSlug || cleanSlug.endsWith(`-${idOf(p)}`)) {
       return p;
     }
   }
 
-  // 3. Fallback contains match
+  // 3. Loose "slug contains the id" fallback. Deliberately skipped for numeric
+  //    ids: id 1 would otherwise claim any slug that merely has a 1 in it and
+  //    open the wrong property.
   for (const p of properties) {
-    if (cleanSlug.includes(p.id.toLowerCase())) {
+    const id = idOf(p);
+    if (id && !/^[0-9]+$/.test(id) && cleanSlug.includes(id)) {
       return p;
     }
   }
