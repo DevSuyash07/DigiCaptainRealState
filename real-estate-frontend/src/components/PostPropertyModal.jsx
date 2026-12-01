@@ -1,4 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import { API_AUTH_ENABLED } from '../config/featureFlags';
+import { apiFetch } from '../api/client';
+import { getStoredUser, isListerRole } from '../auth/authStore';
+import { formToApiBody } from '../data/apiProperties';
+import { normalizeApiProperty } from '../data/propertyApi';
 import MobileOtpVerification from './MobileOtpVerification';
 import { 
   X, 
@@ -117,7 +122,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
       'Power Backup 100%',
       'Covered Car Parking'
     ],
-    images: [
+    images: API_AUTH_ENABLED ? [] : [
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80'
@@ -144,6 +149,9 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
   const [createdProperty, setCreatedProperty] = useState(null);
   const [stepError, setStepError] = useState('');
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Real File objects behind the preview URLs, so they can be uploaded to the API.
+  const filesRef = useRef(new Map());
 
   const inputClass = 'w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500';
   const labelClass = 'block text-xs font-bold text-slate-700 uppercase mb-1.5';
@@ -199,7 +207,11 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
   const handleFileUpload = (e) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    const newUrls = Array.from(files).map(file => URL.createObjectURL(file));
+    const newUrls = Array.from(files).map(file => {
+      const url = URL.createObjectURL(file);
+      filesRef.current.set(url, file);
+      return url;
+    });
     setFormData(prev => ({ ...prev, images: [...prev.images, ...newUrls] }));
   };
 
@@ -233,6 +245,10 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
       setStepError('Please add at least one property photo.');
       return false;
     }
+    if (currentStep === 4 && API_AUTH_ENABLED && !formData.images.some((u) => filesRef.current.has(u))) {
+      setStepError('Please upload at least one photo from your device. Pasted image links are not saved.');
+      return false;
+    }
     return true;
   };
 
@@ -242,8 +258,9 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!formData.price || Number(formData.price) <= 0) {
       setStepError('Please specify the expected price or rent.');
       return;
@@ -258,6 +275,61 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
     }
     if (!isPhoneVerified) {
       setStepError('Please verify your mobile number with OTP before publishing your listing.');
+      return;
+    }
+
+    if (API_AUTH_ENABLED) {
+      const user = getStoredUser();
+      if (!user || user.source !== 'api') {
+        setStepError('Please sign in first, then publish your listing.');
+        return;
+      }
+      if (!isListerRole(user)) {
+        setStepError('Your account is a buyer account. Register as Owner or Agent to post listings.');
+        return;
+      }
+      setIsSubmitting(true);
+      setStepError('');
+      try {
+        const created = await apiFetch('/api/v1/properties', {
+          method: 'POST',
+          json: formToApiBody(formData)
+        });
+        const row = created.data.property;
+        const uploads = formData.images
+          .map((url) => filesRef.current.get(url))
+          .filter(Boolean)
+          .slice(0, 10);
+        let images = [];
+        let photoWarning = '';
+        if (uploads.length) {
+          const form = new FormData();
+          uploads.forEach((file) => form.append('images', file));
+          try {
+            const up = await apiFetch(`/api/v1/properties/${row.id}/images`, { method: 'POST', form });
+            images = up.data.images;
+          } catch (err) {
+            photoWarning = `Listing saved, but photos were not uploaded: ${err.message}`;
+          }
+        }
+        const saved = {
+          ...normalizeApiProperty({ ...row, images, owner: { name: user.name, role: user.role } }),
+          contact: {
+            name: formData.userName,
+            phone: formData.userPhone,
+            email: formData.userEmail || user.email,
+            badge: `Verified ${formData.userRole}`
+          }
+        };
+        setCreatedProperty(saved);
+        onPropertyAdded(saved);
+        if (photoWarning) setStepError(photoWarning);
+        setIsSuccess(true);
+      } catch (err) {
+        setStepError(err && err.message ? err.message : 'Could not publish the listing.');
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -1344,7 +1416,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                     </button>
                     <button
                       type="submit"
-                      disabled={!isPhoneVerified}
+                      disabled={!isPhoneVerified || isSubmitting}
                       className={`font-black px-8 py-3 rounded-2xl text-sm flex items-center space-x-2 shadow-lg transition transform ${
                         isPhoneVerified
                           ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 cursor-pointer active:scale-95'
@@ -1352,7 +1424,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                       }`}
                     >
                       <Check className="w-5 h-5 stroke-[3]" />
-                      <span>Publish Property Ad (FREE)</span>
+                      <span>{isSubmitting ? 'Publishing...' : 'Publish Property Ad (FREE)'}</span>
                     </button>
                   </div>
                 </div>

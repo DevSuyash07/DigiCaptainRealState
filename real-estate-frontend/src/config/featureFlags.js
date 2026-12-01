@@ -78,3 +78,11 @@ export const isAdminEmail = (email) => {
 // to Vercel me VITE_API_BASE_URL set kar dein.
 
 export const API_BASE_URL = String(env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+// API_AUTH_ENABLED: sign-in / sign-up go to the real backend (MySQL) whenever
+// VITE_API_BASE_URL is set. Set VITE_USE_API_AUTH=false to fall back to the old
+// browser-only accounts. When it is on, the admin role comes from the database,
+// never from a password stored in the JavaScript bundle.
+export const API_AUTH_ENABLED =
+  Boolean(API_BASE_URL) && String(env.VITE_USE_API_AUTH || 'true').toLowerCase() !== 'false';
+
