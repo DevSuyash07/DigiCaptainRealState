@@ -36,8 +36,9 @@ app.use(compression());
 // Restrict CORS to frontend domains or Vercel deployments
 // Trailing slashes are stripped: an Origin header never has one, so
 // FRONTEND_URL="https://site.com/" would otherwise never match.
+// FRONTEND_URL may hold several origins separated by commas (site + www).
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  ...String(process.env.FRONTEND_URL || '').split(','),
   'http://localhost:3000',
   'http://localhost:5173'
 ]

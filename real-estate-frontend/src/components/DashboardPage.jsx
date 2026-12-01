@@ -98,7 +98,8 @@ export default function DashboardPage({
   shortlistIds = [],
   onToggleShortlist,
   onOpenPostProperty,
-  onEditProperty
+  onEditProperty,
+  onDeleteProperty
 }) {
   const [query, setQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
@@ -265,14 +266,26 @@ export default function DashboardPage({
           <RefreshCw className="w-4 h-4 mt-0.5 shrink-0 text-slate-500" />
           <p className="text-xs font-semibold">Contacting the properties API&hellip;</p>
         </div>
+      ) : dataSource === 'empty' ? (
+        <div className="flex items-start gap-3 bg-slate-100 border border-slate-200 text-slate-700 rounded-2xl px-4 py-3">
+          <Building2 className="w-4 h-4 mt-0.5 shrink-0 text-slate-500" />
+          <div className="text-xs space-y-1">
+            <p className="font-black uppercase tracking-wide">API connected &mdash; no listings in the database yet</p>
+            <p className="font-medium">
+              The properties API answered with zero rows, so every number below is zero.
+              Nothing is filled in with sample data.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3">
           <X className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
           <div className="text-xs space-y-1">
-            <p className="font-black uppercase tracking-wide">Not live data &mdash; showing the built-in sample dataset</p>
+            <p className="font-black uppercase tracking-wide">Not live data &mdash; the properties API could not be read</p>
             <p className="font-medium">
               <code className="font-mono">/api/v1/properties</code> did not return listings
-              {apiError ? ` (${apiError})` : ''}. Numbers below describe the sample data, not your database.
+              {apiError ? ` (${apiError})` : ''}. Numbers below cover only what this browser holds
+              locally &mdash; no database figure is being guessed at.
             </p>
             {onRetryFetch && (
               <button
@@ -502,6 +515,15 @@ export default function DashboardPage({
                             >
                               <Pencil className="w-3 h-3" />
                               <span>Edit</span>
+                            </button>
+                          )}
+                          {onDeleteProperty && p.source === 'api' && (
+                            <button
+                              onClick={() => onDeleteProperty(p)}
+                              title="Delete this listing"
+                              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition whitespace-nowrap"
+                            >
+                              Delete
                             </button>
                           )}
                           <button

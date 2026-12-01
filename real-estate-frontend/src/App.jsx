@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import HeroSearch from './components/HeroSearch';
 import LocalityCards from './components/LocalityCards';
@@ -13,12 +13,19 @@ import AuthModal from './components/AuthModal';
 import ShortlistDrawer from './components/ShortlistDrawer';
 import Footer from './components/Footer';
 import { 
-  INITIAL_PROPERTIES, 
   BUDGET_RANGES, 
   PROPERTY_TYPES,
   getPropertySlug,
   findPropertyBySlug
 } from './data/mockProperties';
+// API rows ko UI ki shape me laata hai, aur decide karta hai ki sample
+// listings public feed me aane dein ya nahi (default: nahi).
+import {
+  normalizeApiProperties,
+  normalizeApiProperty,
+  SAMPLE_FEED,
+  cityMatches
+} from './data/propertyApi';
 import {
   mergeStoredProperties,
   saveLocalListing,
@@ -26,6 +33,9 @@ import {
   isLocalListing
 } from './data/propertyStore';
 import { useAuthUser, getStoredUser } from './auth/authStore';
+import { API_AUTH_ENABLED } from './config/featureFlags';
+import { apiFetch } from './api/client';
+import { uiToApiPatch } from './data/apiProperties';
 import { recordPropertyView, useRecentViews } from './auth/activityStore';
 import { 
   getStoredShortlist, 
@@ -51,9 +61,11 @@ import {
 } from 'lucide-react';
 
 export default function App() {
-  // Samples, plus every listing this browser posted and every edit it saved,
-  // so a refresh no longer throws the person's own work away.
-  const [properties, setProperties] = useState(() => mergeStoredProperties(INITIAL_PROPERTIES));
+  // With the real backend the database is the only source of listings. Samples
+  // appear only when VITE_SHOW_SAMPLE_LISTINGS=true (see src/data/propertyApi.js).
+  const [properties, setProperties] = useState(() =>
+    API_AUTH_ENABLED ? SAMPLE_FEED : mergeStoredProperties(SAMPLE_FEED)
+  );
   const [dataSource, setDataSource] = useState('loading'); // 'loading' | 'live' | 'offline'
   const [apiError, setApiError] = useState('');
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
@@ -117,29 +129,27 @@ export default function App() {
   const loadProperties = useCallback(() => {
     setDataSource('loading');
     setApiError('');
-    fetch('/api/v1/properties')
-      .then((res) => {
-        if (!res.ok) throw new Error(`API responded ${res.status}`);
-        return res.json();
-      })
+    apiFetch('/api/v1/properties?limit=100&sortBy=createdAt&sortOrder=desc')
       .then((data) => {
-        // The API answers { status, data: { properties: [...] } }. It used to be
-        // read as data.data being the array itself, which made every successful
-        // response look like "no listings" and silently fall back to samples.
+        // The API answers { status, data: { properties: [...] } }.
         const payload = data && data.data ? data.data : null;
-        const live = Array.isArray(payload)
-          ? payload
-          : payload && Array.isArray(payload.properties)
-            ? payload.properties
-            : null;
-        if (live && live.length > 0) {
-          // Merge with initial rich data, then re-apply this browser's own
-          // saved listings and edits on top so the fetch does not wipe them.
-          setProperties(mergeStoredProperties([...live, ...INITIAL_PROPERTIES]));
+        const rows = payload && Array.isArray(payload.properties) ? payload.properties : null;
+        if (!rows) {
+          setDataSource('offline');
+          setApiError('the properties API replied in a shape this app does not understand');
+          return;
+        }
+        const live = normalizeApiProperties(rows);
+        // Browser-only listings from the old version are ignored once the API is on.
+        const withLocal = (list) => (API_AUTH_ENABLED ? list : mergeStoredProperties(list));
+        if (live.length > 0) {
+          setProperties(withLocal([...live, ...SAMPLE_FEED]));
           setDataSource('live');
         } else {
-          setDataSource('offline');
-          setApiError('API reachable but returned no listings');
+          // The API answered properly and the database simply has no listings yet.
+          setProperties(withLocal(SAMPLE_FEED));
+          setDataSource('empty');
+          setApiError('');
         }
       })
       .catch((err) => {
@@ -156,6 +166,23 @@ export default function App() {
   const propertyMatch = currentPath.match(/^\/property\/(.+)$/);
   const propertySlug = propertyMatch ? propertyMatch[1] : null;
   const currentProperty = propertySlug ? findPropertyBySlug(properties, propertySlug) : null;
+
+  // The list endpoint only returns each cover photo; open a listing and the full
+  // row (all photos, owner contact) is fetched once.
+  const detailFetched = useRef(new Set());
+  const openedApiId = currentProperty && currentProperty.source === 'api' ? String(currentProperty.id) : null;
+  useEffect(() => {
+    if (!openedApiId || detailFetched.current.has(openedApiId)) return;
+    detailFetched.current.add(openedApiId);
+    apiFetch(`/api/v1/properties/${openedApiId}`)
+      .then((data) => {
+        const full = normalizeApiProperty(data.data.property);
+        setProperties((prev) =>
+          prev.map((p) => (String(p.id) === openedApiId ? { ...p, ...full } : p))
+        );
+      })
+      .catch(() => {});
+  }, [openedApiId]);
 
   const isCollectionRoute = currentPath === '/collection' || currentPath === '/properties' || currentPath.startsWith('/collection');
 
@@ -235,7 +262,8 @@ export default function App() {
   // Filtered Properties for Home preview
   const filteredProperties = useMemo(() => {
     return properties.filter((prop) => {
-      if (selectedCity && prop.city !== selectedCity) {
+      // Gurgaon / Noida / Faridabad ko bhi "Delhi NCR" maana jaata hai.
+      if (selectedCity && !cityMatches(prop.city, selectedCity)) {
         if (!searchQuery) return false;
       }
       if (activeTab === 'rent' && prop.purpose !== 'rent') return false;
@@ -282,12 +310,10 @@ export default function App() {
   ]);
 
   const handleAddProperty = (newProp) => {
-    // Written to this browser as well, otherwise the new listing exists only
-    // until the next reload. A plain numeric id means the API already stored
-    // it, and a stale local copy would shadow the real row - so skip those.
-    const isDatabaseId = /^[0-9]+$/.test(String(newProp && newProp.id ? newProp.id : ''));
-    if (!isDatabaseId) saveLocalListing(newProp);
-    setProperties((prev) => [newProp, ...prev]);
+    // A listing from the API is already in the database; only add it to the list.
+    // A browser-only one (API auth off) is also written to this browser.
+    if (newProp && newProp.source !== 'api') saveLocalListing(newProp);
+    setProperties((prev) => [newProp, ...prev.filter((p) => String(p.id) !== String(newProp.id))]);
     navigateTo(`/property/${getPropertySlug(newProp)}`);
   };
 
@@ -297,46 +323,15 @@ export default function App() {
   const isBrowserOnlyListing = (id) =>
     String(id || '').startsWith('prop-') || isLocalListing(id);
 
-  const buildApiPatch = (prop) => {
-    const furnishingMap = {
-      'Fully Furnished': 'FULLY_FURNISHED',
-      'Semi-Furnished': 'SEMI_FURNISHED',
-      Unfurnished: 'UNFURNISHED'
-    };
-    const payload = {
-      title: prop.title,
-      locality: prop.locality,
-      city: prop.city,
-      price: Number(prop.price) || 0
-    };
-    if (prop.description) payload.description = prop.description;
-    if (Number(prop.areaSqFt) > 0) payload.superBuiltUpArea = Number(prop.areaSqFt);
-    const bedrooms = parseInt(String(prop.bhk), 10);
-    if (Number.isFinite(bedrooms)) payload.bedrooms = bedrooms;
-    if (Number(prop.baths) >= 0) payload.bathrooms = Number(prop.baths) || 0;
-    if (Number(prop.balconies) >= 0) payload.balconies = Number(prop.balconies) || 0;
-    if (furnishingMap[prop.furnishing]) payload.furnishingStatus = furnishingMap[prop.furnishing];
-    if (prop.reraId) payload.reraId = prop.reraId;
-    return payload;
-  };
-
   const handleUpdateProperty = async (updated) => {
     if (!isBrowserOnlyListing(updated.id)) {
-      const res = await fetch(`/api/v1/properties/${updated.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(buildApiPatch(updated))
-      });
-      let body = null;
       try {
-        body = await res.json();
+        await apiFetch(`/api/v1/properties/${updated.id}`, {
+          method: 'PATCH',
+          json: uiToApiPatch(updated)
+        });
       } catch (err) {
-        body = null;
-      }
-      if (!res.ok) {
-        const reason = (body && (body.message || body.error)) || `API responded ${res.status}`;
-        throw new Error(`Not saved — the properties API rejected this change: ${reason}`);
+        throw new Error(`Not saved — the properties API rejected this change: ${err.message}`);
       }
     }
 
@@ -353,6 +348,20 @@ export default function App() {
         ? 'Saved on this device — the change stays after a refresh. This listing has no database row, so other devices still see the original.'
         : 'Saved to the properties API and refreshed in the table.'
     };
+  };
+
+  // Listings that live in the database are removed there (soft delete), so they
+  // disappear for every visitor, not just in this browser.
+  const handleDeleteProperty = async (prop) => {
+    if (!prop || prop.source !== 'api') return;
+    if (!window.confirm(`Delete "${prop.title}"? This cannot be undone.`)) return;
+    try {
+      await apiFetch(`/api/v1/properties/${prop.id}`, { method: 'DELETE' });
+    } catch (err) {
+      window.alert(`Not deleted: ${err.message}`);
+      return;
+    }
+    setProperties((prev) => prev.filter((p) => String(p.id) !== String(prop.id)));
   };
 
   const handleSelectLocality = (localityName) => {
@@ -434,6 +443,7 @@ export default function App() {
           onToggleShortlist={handleToggleShortlist}
           onOpenPostProperty={() => setIsPostPropertyOpen(true)}
           onEditProperty={(prop) => setEditingProperty(prop)}
+          onDeleteProperty={handleDeleteProperty}
           onOpenAuth={() => setIsAuthOpen(true)}
         />
       ) : isCollectionRoute ? (
@@ -473,7 +483,7 @@ export default function App() {
           />
 
           {/* Market Intelligence / Trending Localities */}
-          <LocalityCards onSelectLocality={handleSelectLocality} />
+          <LocalityCards onSelectLocality={handleSelectLocality} properties={properties} />
 
           {/* Collection Showcase Banner */}
           <section className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
@@ -522,6 +532,44 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {/* Where these listings came from — a sample is never passed off as live */}
+            {dataSource === 'offline' && (
+              <div className="mb-6 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-semibold">
+                  <span className="font-black uppercase tracking-wide">Listings could not be loaded</span>
+                  <span className="block font-medium mt-0.5">
+                    The properties API did not answer{apiError ? ` (${apiError})` : ''}. Nothing below is
+                    a stand-in for it — this page stays empty until the API responds.
+                  </span>
+                </p>
+                <button
+                  onClick={loadProperties}
+                  className="shrink-0 inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Try again</span>
+                </button>
+              </div>
+            )}
+
+            {dataSource === 'empty' && (
+              <div className="mb-6 bg-slate-100 border border-slate-200 text-slate-700 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-semibold">
+                  <span className="font-black uppercase tracking-wide">No properties listed yet</span>
+                  <span className="block font-medium mt-0.5">
+                    The properties API is connected and the database currently holds no listings.
+                    Post one and it will appear here for every visitor.
+                  </span>
+                </p>
+                <button
+                  onClick={() => setIsPostPropertyOpen(true)}
+                  className="shrink-0 bg-brand-600 hover:bg-brand-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition"
+                >
+                  Post a Property
+                </button>
+              </div>
+            )}
 
             {/* Results Bar & Sorting */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

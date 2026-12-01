@@ -28,7 +28,6 @@ const signRefreshToken = (id) => {
 export const register = catchAsync(async (req, res, next) => {
   console.log('--------------------------------------------------');
   console.log('🚀 [DEBUG] Register controller hit!');
-  console.log('📥 [DEBUG] Request Body received:', JSON.stringify(req.body, null, 2));
 
   const { name, email, phone, password, role } = req.body;
 
@@ -65,7 +64,9 @@ export const register = catchAsync(async (req, res, next) => {
 
   const newUser = await prisma.user.create({
     data: {
-      name, email, phone, password: hashedPassword, role: role || 'USER',
+      name, email, phone, password: hashedPassword,
+      // Public sign-up can never create an ADMIN: that role is set in the database only.
+      role: ['USER', 'OWNER', 'AGENT', 'BUILDER'].includes(role) ? role : 'USER',
       emailVerified: false, emailVerificationOtp: hashedEmailOtp, emailVerificationExpiresAt: otpExpires,
       phoneVerified: false, phoneVerificationOtp: hashedPhoneOtp, phoneVerificationExpiresAt: phone ? otpExpires : null
     }
@@ -101,11 +102,17 @@ export const register = catchAsync(async (req, res, next) => {
   res.cookie('accessToken', accessToken, { expires: new Date(Date.now() + 15 * 60 * 1000), httpOnly: true, ...cookieBaseOptions() });
   res.cookie('refreshToken', refreshToken, { expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), httpOnly: true, ...cookieBaseOptions() });
 
+  // Never send password / OTP hashes back to the browser.
+  const {
+    password: _pw, emailVerificationOtp: _eo, phoneVerificationOtp: _po,
+    passwordResetOtp: _ro, passwordResetTokenHash: _rt, ...publicUser
+  } = newUser;
+
   res.status(201).json({
     status: 'success',
     message: 'Registered successfully. Please check your email and phone to verify your account.',
     accessToken, 
-    data: { user: newUser }
+    data: { user: publicUser }
   });
 });
 

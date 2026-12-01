@@ -41,6 +41,7 @@ export default function RoleDashboard({
   onToggleShortlist,
   onOpenPostProperty,
   onEditProperty,
+  onDeleteProperty,
   onOpenAuth
 }) {
   const role = getUserRole(user);
@@ -183,6 +184,7 @@ export default function RoleDashboard({
         onToggleShortlist={onToggleShortlist}
         onOpenPostProperty={onOpenPostProperty}
         onEditProperty={onEditProperty}
+        onDeleteProperty={onDeleteProperty}
       />
     </div>
   );

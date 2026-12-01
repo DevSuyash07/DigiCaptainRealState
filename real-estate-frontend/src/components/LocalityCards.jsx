@@ -1,8 +1,58 @@
-import React from 'react';
-import { TrendingUp, ArrowRight, MapPin, Building } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { TrendingUp, ArrowRight } from 'lucide-react';
 import { FEATURED_LOCALITIES } from '../data/mockProperties';
 
-export default function LocalityCards({ onSelectLocality }) {
+// Trending localities strip.
+//
+// The five localities are an editorial shortlist (name, city, photo) used as
+// shortcuts into the collection page. Every NUMBER on a card is computed from
+// the listings this page actually loaded -- the counts and the ₹/sq.ft rates
+// used to be hardcoded ("1,420+ Listings", "+12.4% YoY") and had nothing to do
+// with this site's own data. A locality with no listings says so.
+
+const clean = (value) =>
+  String(value === undefined || value === null ? '' : value)
+    .trim()
+    .toLowerCase();
+
+// "Golf Course Extension, Gurgaon" -> "golf course extension"
+const termOf = (name) => clean(String(name).split(',')[0]);
+
+const matchesLocality = (prop, term) => {
+  if (!term) return false;
+  return clean(prop.locality).includes(term) || clean(prop.city).includes(term);
+};
+
+const rateOf = (prop) => {
+  const direct = Number(prop.pricePerSqFt);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const price = Number(prop.price);
+  const area = Number(prop.areaSqFt);
+  if (Number.isFinite(price) && price > 0 && Number.isFinite(area) && area > 0) {
+    return price / area;
+  }
+  return 0;
+};
+
+export default function LocalityCards({ onSelectLocality, properties = [] }) {
+  const cards = useMemo(() => {
+    const list = Array.isArray(properties) ? properties : [];
+    return FEATURED_LOCALITIES.map((loc) => {
+      const term = termOf(loc.name);
+      const matches = list.filter((prop) => matchesLocality(prop, term));
+      // Rent listings are priced per month, so they are left out of a
+      // per-sq.ft sale rate instead of being averaged into it.
+      const rates = matches
+        .filter((prop) => prop.purpose !== 'rent')
+        .map(rateOf)
+        .filter((rate) => rate > 0);
+      const avgRate = rates.length
+        ? Math.round(rates.reduce((sum, rate) => sum + rate, 0) / rates.length)
+        : null;
+      return { ...loc, count: matches.length, avgRate };
+    });
+  }, [properties]);
+
   return (
     <section id="trends" className="py-12 bg-white border-b border-slate-200">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -12,13 +62,14 @@ export default function LocalityCards({ onSelectLocality }) {
           <div>
             <div className="flex items-center space-x-2 text-brand-600 font-bold text-xs uppercase tracking-wider mb-1">
               <TrendingUp className="w-4 h-4" />
-              <span>Market Intelligence & Insights</span>
+              <span>Localities on NCRBRIX</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Top Trending Localities & Price Trends
+              Top Localities &amp; What They Are Listed At
             </h2>
             <p className="text-sm text-slate-500 mt-1">
-              Analyze real-time average sq.ft rates and capital appreciation across top micro-markets.
+              Listing counts and average sq.ft rates are taken from the properties posted on this
+              site, so a locality with nothing posted shows no rate.
             </p>
           </div>
           <button className="mt-4 sm:mt-0 text-sm font-bold text-brand-600 hover:text-brand-800 flex items-center group">
@@ -29,7 +80,7 @@ export default function LocalityCards({ onSelectLocality }) {
 
         {/* Localities Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {FEATURED_LOCALITIES.map((loc, idx) => (
+          {cards.map((loc, idx) => (
             <div
               key={idx}
               onClick={() => onSelectLocality(loc.name)}
@@ -47,21 +98,24 @@ export default function LocalityCards({ onSelectLocality }) {
                   <span className="absolute bottom-2 left-2 text-white text-[11px] font-bold bg-black/40 backdrop-blur-md px-2 py-0.5 rounded">
                     {loc.city}
                   </span>
-                  <span className="absolute top-2 right-2 bg-emerald-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded shadow">
-                    {loc.growth}
-                  </span>
                 </div>
 
                 <h3 className="font-bold text-sm text-slate-800 line-clamp-1 group-hover:text-brand-600 transition">
                   {loc.name}
                 </h3>
                 <div className="mt-2 text-xs font-semibold text-slate-900">
-                  {loc.avgPrice}
+                  {loc.avgRate
+                    ? `₹ ${loc.avgRate.toLocaleString('en-IN')} / sq.ft avg`
+                    : 'Rate shown once a sale listing is posted'}
                 </div>
               </div>
 
               <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500">
-                <span>{loc.propertiesCount}</span>
+                <span>
+                  {loc.count === 0
+                    ? 'No listings yet'
+                    : `${loc.count} ${loc.count === 1 ? 'listing' : 'listings'}`}
+                </span>
                 <span className="font-bold text-brand-600 group-hover:translate-x-0.5 transition-transform flex items-center">
                   Explore <ArrowRight className="w-3 h-3 ml-0.5" />
                 </span>
