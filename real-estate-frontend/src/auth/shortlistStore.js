@@ -6,9 +6,8 @@ const SHORTLIST_KEY_PREFIX = 'activity:shortlist:';
 const CACHE_KEY_PREFIX = 'activity:shortlist:cache:';
 export const SHORTLIST_EVENT = 'shortlist:change';
 
-// Initial sample properties to seed guest storage if never set, matching
-// the default sample properties previously shown in App.jsx.
-export const DEFAULT_INITIAL_SHORTLIST = ['prop-1', 'prop-3'];
+// Start with an empty wishlist so the header count reflects real saved items.
+export const DEFAULT_INITIAL_SHORTLIST = [];
 
 function keyFor(email) {
   return SHORTLIST_KEY_PREFIX + String(email || 'guest').toLowerCase();

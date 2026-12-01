@@ -190,8 +190,6 @@ export default function Header({
             >
               All Listings
             </button>
-            <a href="#emi-calc" className="hover:text-white transition">EMI Calculator</a>
-            <a href="#trends" className="hover:text-white transition">Price Trends</a>
             <span className="text-slate-500">|</span>
             <button 
               onClick={onOpenPostProperty} 
