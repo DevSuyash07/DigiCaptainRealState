@@ -85,14 +85,17 @@ export default function Header({
             const raw = addr.city || addr.town || addr.state_district || addr.county || addr.state || '';
             const lower = raw.toLowerCase();
 
-            if (
-              lower.includes('delhi') ||
-              lower.includes('gurgaon') ||
-              lower.includes('gurugram') ||
-              lower.includes('noida') ||
-              lower.includes('ghaziabad') ||
-              lower.includes('faridabad')
-            ) {
+            if (lower.includes('greater noida')) {
+              detectedCityName = 'Greater Noida';
+            } else if (lower.includes('gurgaon') || lower.includes('gurugram')) {
+              detectedCityName = 'Gurgaon';
+            } else if (lower.includes('noida')) {
+              detectedCityName = 'Noida';
+            } else if (lower.includes('faridabad')) {
+              detectedCityName = 'Faridabad';
+            } else if (lower.includes('ghaziabad')) {
+              detectedCityName = 'Ghaziabad';
+            } else if (lower.includes('delhi')) {
               detectedCityName = 'Delhi NCR';
             } else {
               const matched = CITIES.find(
@@ -112,13 +115,11 @@ export default function Header({
         if (!detectedCityName) {
           const CITY_COORDS = [
             { name: 'Delhi NCR', lat: 28.6139, lon: 77.2090 },
-            { name: 'Mumbai', lat: 19.0760, lon: 72.8777 },
-            { name: 'Bangalore', lat: 12.9716, lon: 77.5946 },
-            { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 },
-            { name: 'Pune', lat: 18.5204, lon: 73.8567 },
-            { name: 'Kolkata', lat: 22.5726, lon: 88.3639 },
-            { name: 'Chennai', lat: 13.0827, lon: 80.2707 },
-            { name: 'Ahmedabad', lat: 23.0225, lon: 72.5714 }
+            { name: 'Gurgaon', lat: 28.4595, lon: 77.0266 },
+            { name: 'Noida', lat: 28.5355, lon: 77.3910 },
+            { name: 'Greater Noida', lat: 28.4744, lon: 77.5040 },
+            { name: 'Faridabad', lat: 28.4089, lon: 77.3178 },
+            { name: 'Ghaziabad', lat: 28.6692, lon: 77.4538 }
           ];
           let closest = CITY_COORDS[0].name;
           let minD = Infinity;
@@ -254,7 +255,7 @@ export default function Header({
                       type="text"
                       value={searchCityQuery}
                       onChange={(e) => setSearchCityQuery(e.target.value)}
-                      placeholder="Search city, locality or state..."
+                      placeholder="Search NCR city or locality..."
                       className="w-full pl-9 pr-8 py-2 bg-slate-50 hover:bg-slate-100 focus:bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 transition"
                       autoFocus
                     />
@@ -303,7 +304,7 @@ export default function Header({
                   <div className="mt-3 pt-2.5 border-t border-slate-100">
                     <div className="flex items-center justify-between px-1 mb-1.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        {searchCityQuery.trim() ? 'Search Results' : 'Major Metros'}
+                        {searchCityQuery.trim() ? 'Search Results' : 'Popular NCR Locations'}
                       </span>
                     </div>
 

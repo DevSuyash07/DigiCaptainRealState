@@ -1,12 +1,13 @@
 export const CITIES = [
   { id: 'delhi-ncr', name: 'Delhi NCR', popular: true },
-  { id: 'mumbai', name: 'Mumbai', popular: true },
-  { id: 'bangalore', name: 'Bangalore', popular: true },
-  { id: 'hyderabad', name: 'Hyderabad', popular: true },
-  { id: 'pune', name: 'Pune', popular: true },
-  { id: 'kolkata', name: 'Kolkata', popular: false },
-  { id: 'chennai', name: 'Chennai', popular: false },
-  { id: 'ahmedabad', name: 'Ahmedabad', popular: false },
+  { id: 'delhi', name: 'Delhi', popular: true },
+  { id: 'gurgaon', name: 'Gurgaon', popular: true },
+  { id: 'noida', name: 'Noida', popular: true },
+  { id: 'greater-noida', name: 'Greater Noida', popular: true },
+  { id: 'faridabad', name: 'Faridabad', popular: true },
+  { id: 'ghaziabad', name: 'Ghaziabad', popular: true },
+  { id: 'sohna', name: 'Sohna', popular: false },
+  { id: 'manesar', name: 'Manesar', popular: false },
 ];
 
 export const PROPERTY_TYPES = [
