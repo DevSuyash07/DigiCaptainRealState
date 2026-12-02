@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { TrendingUp, ArrowRight } from 'lucide-react';
-import { FEATURED_LOCALITIES } from '../data/mockProperties';
+import { FEATURED_LOCALITIES, CITIES } from '../data/mockProperties';
 
 // Trending localities strip.
 //
@@ -14,6 +14,20 @@ const clean = (value) =>
   String(value === undefined || value === null ? '' : value)
     .trim()
     .toLowerCase();
+
+const NCR_NAMES = [
+  ...CITIES.map((c) => clean(c.name)),
+  'ncr',
+  'new delhi',
+  'gurugram',
+  'bahadurgarh'
+];
+
+const isNcrCity = (city) => {
+  const c = clean(city);
+  if (!c) return false;
+  return NCR_NAMES.some((n) => c === n || c.includes(n));
+};
 
 // "Golf Course Extension, Gurgaon" -> "golf course extension"
 const termOf = (name) => clean(String(name).split(',')[0]);
@@ -36,10 +50,13 @@ const rateOf = (prop) => {
 
 export default function LocalityCards({ onSelectLocality, properties = [] }) {
   const cards = useMemo(() => {
-    const list = Array.isArray(properties) ? properties : [];
-    return FEATURED_LOCALITIES.map((loc) => {
+    const ncrList = (Array.isArray(properties) ? properties : []).filter((prop) =>
+      isNcrCity(prop && prop.city)
+    );
+
+    const buildCardStats = (loc) => {
       const term = termOf(loc.name);
-      const matches = list.filter((prop) => matchesLocality(prop, term));
+      const matches = ncrList.filter((prop) => matchesLocality(prop, term));
       // Rent listings are priced per month, so they are left out of a
       // per-sq.ft sale rate instead of being averaged into it.
       const rates = matches
@@ -50,7 +67,43 @@ export default function LocalityCards({ onSelectLocality, properties = [] }) {
         ? Math.round(rates.reduce((sum, rate) => sum + rate, 0) / rates.length)
         : null;
       return { ...loc, count: matches.length, avgRate };
+    };
+
+    // Dynamically collect NCR localities from posted properties
+    const dynamicMap = new Map();
+    ncrList.forEach((prop, idx) => {
+      const locText = String(prop.locality || '').trim();
+      const cityText = String(prop.city || 'Delhi NCR').trim();
+      const key = termOf(locText || cityText);
+      if (!key || dynamicMap.has(key)) return;
+      const displayName =
+        locText && !clean(locText).includes(clean(cityText))
+          ? `${locText}, ${cityText}`
+          : locText || cityText;
+      const propImg = Array.isArray(prop.images) && prop.images[0] ? prop.images[0] : '';
+      const fallbackImg = FEATURED_LOCALITIES[idx % FEATURED_LOCALITIES.length].image;
+      dynamicMap.set(
+        key,
+        buildCardStats({
+          name: displayName,
+          city: cityText,
+          image: propImg || fallbackImg
+        })
+      );
     });
+
+    const dynamicCards = Array.from(dynamicMap.values()).sort((a, b) => b.count - a.count);
+    const result = [...dynamicCards];
+
+    for (const loc of FEATURED_LOCALITIES) {
+      if (result.length >= 5) break;
+      const term = termOf(loc.name);
+      if (!result.some((c) => termOf(c.name) === term)) {
+        result.push(buildCardStats(loc));
+      }
+    }
+
+    return result.slice(0, 5);
   }, [properties]);
 
   return (

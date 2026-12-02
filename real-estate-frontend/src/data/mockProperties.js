@@ -75,27 +75,27 @@ export const AMENITIES_LIST = [
 export const FEATURED_LOCALITIES = [
   {
     name: 'Golf Course Extension, Gurgaon',
-    city: 'Delhi NCR',
+    city: 'Gurgaon',
     image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Whitefield, Bangalore',
-    city: 'Bangalore',
+    name: 'Sector 150, Noida',
+    city: 'Noida',
     image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Bandra West, Mumbai',
-    city: 'Mumbai',
+    name: 'Dwarka Expressway, Gurgaon',
+    city: 'Gurgaon',
     image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Gachibowli, Hyderabad',
-    city: 'Hyderabad',
+    name: 'Noida Extension, Greater Noida',
+    city: 'Greater Noida',
     image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Hinjewadi Phase 1, Pune',
-    city: 'Pune',
+    name: 'Indirapuram, Ghaziabad',
+    city: 'Ghaziabad',
     image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=600&q=80',
   },
 ];
@@ -142,8 +142,8 @@ export const INITIAL_PROPERTIES = [
   {
     id: 'prop-2',
     title: '4 BHK Ultra-Modern Villa with Private Garden & Terrace',
-    locality: 'Whitefield - Hope Farm Junction',
-    city: 'Bangalore',
+    locality: 'Sector 150, Noida Expressway',
+    city: 'Noida',
     price: 48000000, // 4.80 Cr
     pricePerSqFt: 12000,
     areaSqFt: 4000,
@@ -178,9 +178,9 @@ export const INITIAL_PROPERTIES = [
   },
   {
     id: 'prop-3',
-    title: '2 BHK Premium Sea-View Apartment in Bandra West',
-    locality: 'Pali Hill, Bandra West',
-    city: 'Mumbai',
+    title: '2 BHK Premium Park-Facing Apartment in Vasant Kunj',
+    locality: 'Vasant Kunj, South Delhi',
+    city: 'Delhi',
     price: 38500000, // 3.85 Cr
     pricePerSqFt: 38500,
     areaSqFt: 1000,
@@ -215,9 +215,9 @@ export const INITIAL_PROPERTIES = [
   },
   {
     id: 'prop-4',
-    title: '3 BHK Spacious High-Rise Apartment for Rent in Gachibowli',
-    locality: 'Financial District, Nanakramguda',
-    city: 'Hyderabad',
+    title: '3 BHK Spacious High-Rise Apartment for Rent in Noida Extension',
+    locality: 'Techzone 4, Noida Extension',
+    city: 'Greater Noida',
     price: 55000, // ₹55,000 / month rent
     pricePerSqFt: 28,
     areaSqFt: 1950,
@@ -251,9 +251,9 @@ export const INITIAL_PROPERTIES = [
   },
   {
     id: 'prop-5',
-    title: 'Commercial Grade A Office Space on Baner High Street',
-    locality: 'Baner - Balewadi Road',
-    city: 'Pune',
+    title: 'Commercial Grade A Office Space on Cyber City DLF Phase 2',
+    locality: 'DLF Cyber City, Phase 2',
+    city: 'Gurgaon',
     price: 18500000, // 1.85 Cr
     pricePerSqFt: 15400,
     areaSqFt: 1200,
@@ -359,9 +359,9 @@ export const INITIAL_PROPERTIES = [
   },
   {
     id: 'prop-8',
-    title: '1 BHK Fully Furnished Studio Flat in Indiranagar 100ft Road',
-    locality: '12th Main, Indiranagar',
-    city: 'Bangalore',
+    title: '1 BHK Fully Furnished Studio Flat in Indirapuram',
+    locality: 'Ahinsa Khand 2, Indirapuram',
+    city: 'Ghaziabad',
     price: 32000, // 32k / month
     pricePerSqFt: 49,
     areaSqFt: 650,
@@ -430,9 +430,9 @@ export const INITIAL_PROPERTIES = [
   },
   {
     id: 'prop-10',
-    title: '3 BHK High-Floor Panoramic Lake View Penthouse',
-    locality: 'Hiranandani Gardens, Powai',
-    city: 'Mumbai',
+    title: '3 BHK High-Floor Panoramic Golf Course View Penthouse',
+    locality: 'Golf Course Road, Sector 42',
+    city: 'Gurgaon',
     price: 62000000, // 6.20 Cr
     pricePerSqFt: 22142,
     areaSqFt: 2800,

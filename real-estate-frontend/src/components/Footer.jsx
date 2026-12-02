@@ -1,7 +1,11 @@
 import React from 'react';
+import { useAuthUser, isListerRole } from '../auth/authStore';
 import { Building2, ShieldCheck, Sparkles, Phone, Mail, MapPin } from 'lucide-react';
 
 export default function Footer() {
+  const authUser = useAuthUser();
+  const canPostProperty = !authUser || isListerRole(authUser);
+
   return (
     <footer className="bg-[#00203d] text-slate-300 pt-16 pb-12 border-t border-slate-800">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -27,7 +31,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              India's leading real estate platform connecting millions of home buyers, tenants, agents, and top developers across 100+ cities.
+              Delhi NCR's dedicated real estate platform connecting home buyers, tenants, agents, and top developers across Gurgaon, Noida, Delhi, Faridabad &amp; Ghaziabad.
             </p>
             <div className="text-xs text-slate-400 space-y-1">
               <p>📍 NCRBRIX Technologies</p>
@@ -37,21 +41,23 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Popular Cities</h4>
+            <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Popular NCR Cities</h4>
             <ul className="space-y-2 text-xs text-slate-400">
               <li><a href="#" className="hover:text-amber-400 transition">Properties in Delhi NCR</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Flats in Mumbai</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Villas in Bangalore</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Apartments in Hyderabad</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Commercial in Pune</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Plots in Chennai</a></li>
+              <li><a href="#" className="hover:text-amber-400 transition">Flats in Gurgaon</a></li>
+              <li><a href="#" className="hover:text-amber-400 transition">Apartments in Noida</a></li>
+              <li><a href="#" className="hover:text-amber-400 transition">Villas in Greater Noida</a></li>
+              <li><a href="#" className="hover:text-amber-400 transition">Homes in Faridabad</a></li>
+              <li><a href="#" className="hover:text-amber-400 transition">Commercial in Ghaziabad</a></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Property Services</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><a href="#" className="hover:text-amber-400 transition">Post Property Free</a></li>
+              {canPostProperty && (
+                <li><a href="#" className="hover:text-amber-400 transition">Post Property Free</a></li>
+              )}
               <li><a href="#emi-calc" className="hover:text-amber-400 transition">Home Loan EMI Calculator</a></li>
               <li><a href="#trends" className="hover:text-amber-400 transition">City Price Trends & Rates</a></li>
               <li><a href="#" className="hover:text-amber-400 transition">RERA Registered Projects</a></li>
