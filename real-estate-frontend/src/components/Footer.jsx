@@ -1,7 +1,11 @@
 import React from 'react';
+import { useAuthUser, isListerRole } from '../auth/authStore';
 import { Building2, ShieldCheck, Sparkles, Phone, Mail, MapPin } from 'lucide-react';
 
 export default function Footer() {
+  const authUser = useAuthUser();
+  const canPostProperty = !authUser || isListerRole(authUser);
+
   return (
     <footer className="bg-[#00203d] text-slate-300 pt-16 pb-12 border-t border-slate-800">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -51,7 +55,9 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Property Services</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><a href="#" className="hover:text-amber-400 transition">Post Property Free</a></li>
+              {canPostProperty && (
+                <li><a href="#" className="hover:text-amber-400 transition">Post Property Free</a></li>
+              )}
               <li><a href="#emi-calc" className="hover:text-amber-400 transition">Home Loan EMI Calculator</a></li>
               <li><a href="#trends" className="hover:text-amber-400 transition">City Price Trends & Rates</a></li>
               <li><a href="#" className="hover:text-amber-400 transition">RERA Registered Projects</a></li>
