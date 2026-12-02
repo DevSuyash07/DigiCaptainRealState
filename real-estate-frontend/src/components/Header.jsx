@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { 
   Building2, 
   MapPin, 
@@ -30,7 +30,8 @@ export default function Header({
   activeTab,
   setActiveTab,
   onNavigate,
-  currentPath
+  currentPath,
+  properties = []
 }) {
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -104,8 +105,6 @@ export default function Header({
               );
               if (matched) {
                 detectedCityName = matched.name;
-              } else if (raw) {
-                detectedCityName = raw;
               }
             }
           }
@@ -157,7 +156,25 @@ export default function Header({
     );
   };
 
-  const filteredCities = CITIES.filter((city) =>
+  const ncrCities = useMemo(() => {
+    const base = [...CITIES];
+    const seen = new Set(base.map((c) => c.name.toLowerCase()));
+    const ncrRoots = ['delhi', 'gurgaon', 'gurugram', 'noida', 'greater noida', 'faridabad', 'ghaziabad', 'sohna', 'manesar', 'bahadurgarh', 'ncr'];
+    if (Array.isArray(properties)) {
+      properties.forEach((prop) => {
+        const rawCity = prop && prop.city ? String(prop.city).trim() : '';
+        const lower = rawCity.toLowerCase();
+        if (!rawCity || seen.has(lower)) return;
+        if (ncrRoots.some((root) => lower === root || lower.includes(root))) {
+          seen.add(lower);
+          base.push({ id: lower.replace(/[^a-z0-9]+/g, '-'), name: rawCity, popular: false });
+        }
+      });
+    }
+    return base;
+  }, [properties]);
+
+  const filteredCities = ncrCities.filter((city) =>
     city.name.toLowerCase().includes(searchCityQuery.trim().toLowerCase())
   );
 
@@ -179,7 +196,7 @@ export default function Header({
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <span className="flex items-center text-amber-400 font-medium">
-              <Sparkles className="w-3.5 h-3.5 mr-1" /> India's #1 Property & Real Estate Portal
+              <Sparkles className="w-3.5 h-3.5 mr-1" /> Delhi NCR's #1 Property &amp; Real Estate Portal
             </span>
             <span>Toll Free Support: <strong className="text-white">1800-41-99099</strong></span>
             <span>RERA Approved Projects Only</span>
