@@ -57,14 +57,14 @@ export const signInWithEmailPassword = async (email, password) => {
 };
 
 export const registerWithEmailPassword = async (payload) => {
-  if (API_AUTH_ENABLED) return apiRegister(payload);
   // Admin email par register karne dena matlab ek doosra account bana dena jo
   // asli admin credential ko dhak de — isliye saaf mana kiya jaata hai.
   if (isAdminSignInEmail(payload && payload.email)) {
     throw new Error(
-      'This email is the site admin account — it already exists and cannot be registered. Use Sign In with the admin password instead.'
+      'This email is the site superadmin account — it already exists and cannot be registered. Use Sign In with the admin password instead.'
     );
   }
+  if (API_AUTH_ENABLED) return apiRegister(payload);
 
   return FIREBASE_EMAIL_AUTH_ENABLED ? firebaseRegister(payload) : registerLocalAccount(payload);
 };
