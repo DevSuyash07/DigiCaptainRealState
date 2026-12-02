@@ -18,9 +18,10 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-const email = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const DEFAULT_SUPERADMIN_EMAIL = 'suyash@digicaptaintechnologies.com';
+const email = String(process.env.ADMIN_EMAIL || DEFAULT_SUPERADMIN_EMAIL).trim().toLowerCase();
 const password = String(process.env.ADMIN_PASSWORD || '');
-const name = String(process.env.ADMIN_NAME || '').trim() || 'Platform Admin';
+const name = String(process.env.ADMIN_NAME || '').trim() || 'Suyash (Superadmin)';
 
 const fail = (message) => {
   console.error(`❌ ${message}`);
