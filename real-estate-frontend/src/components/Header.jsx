@@ -18,7 +18,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { CITIES } from '../data/mockProperties';
-import { useAuthUser, clearStoredUser } from '../auth/authStore';
+import { useAuthUser, clearStoredUser, isListerRole } from '../auth/authStore';
 
 export default function Header({ 
   selectedCity, 
@@ -39,6 +39,7 @@ export default function Header({
   const [locationError, setLocationError] = useState('');
   const dropdownRef = useRef(null);
   const authUser = useAuthUser();
+  const canPostProperty = !authUser || isListerRole(authUser);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -190,13 +191,17 @@ export default function Header({
             >
               All Listings
             </button>
-            <span className="text-slate-500">|</span>
-            <button 
-              onClick={onOpenPostProperty} 
-              className="text-amber-300 font-semibold hover:underline flex items-center"
-            >
-              Post Free Ad
-            </button>
+            {canPostProperty && (
+              <>
+                <span className="text-slate-500">|</span>
+                <button 
+                  onClick={onOpenPostProperty} 
+                  className="text-amber-300 font-semibold hover:underline flex items-center"
+                >
+                  Post Free Ad
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -420,16 +425,18 @@ export default function Header({
           {/* Right Action CTAs */}
           <div className="flex items-center space-x-3">
             {/* Post Property Button (Free Badge) */}
-            <button
-              onClick={onOpenPostProperty}
-              className="relative inline-flex items-center space-x-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition group"
-            >
-              <PlusCircle className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
-              <span>Post Property</span>
-              <span className="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                FREE
-              </span>
-            </button>
+            {canPostProperty && (
+              <button
+                onClick={onOpenPostProperty}
+                className="relative inline-flex items-center space-x-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition group"
+              >
+                <PlusCircle className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
+                <span>Post Property</span>
+                <span className="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                  FREE
+                </span>
+              </button>
+            )}
 
             {/* Shortlisted items button */}
             <button
