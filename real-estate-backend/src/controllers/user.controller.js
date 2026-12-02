@@ -174,6 +174,7 @@ export const deleteMe = catchAsync(async (req, res, next) => {
 export const getAllUsers = catchAsync(async (req, res, next) => {
   const users = await prisma.user.findMany({
     where: { status: { not: 'DELETED' } },
+    orderBy: { createdAt: 'desc' },
     select: {
       id: true,
       name: true,
@@ -181,8 +182,17 @@ export const getAllUsers = catchAsync(async (req, res, next) => {
       phone: true,
       role: true,
       status: true,
+      emailVerified: true,
+      phoneVerified: true,
       kycVerified: true,
-      createdAt: true
+      companyName: true,
+      reraId: true,
+      createdAt: true,
+      _count: {
+        select: {
+          properties: { where: { deletedAt: null } }
+        }
+      }
     }
   });
 
@@ -191,6 +201,112 @@ export const getAllUsers = catchAsync(async (req, res, next) => {
     results: users.length,
     data: {
       users
+    }
+  });
+});
+
+// ==========================================
+// 5b. SUPERADMIN: FULL PLATFORM OVERVIEW
+// ==========================================
+export const getSuperadminOverview = catchAsync(async (req, res, next) => {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+  const [users, properties, recentUsers7d, recentProperties7d] = await Promise.all([
+    prisma.user.findMany({
+      where: { status: { not: 'DELETED' } },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        emailVerified: true,
+        phoneVerified: true,
+        kycVerified: true,
+        companyName: true,
+        reraId: true,
+        createdAt: true,
+        _count: {
+          select: {
+            properties: { where: { deletedAt: null } }
+          }
+        },
+        properties: {
+          where: { deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            propertyFor: true,
+            propertyType: true,
+            price: true,
+            locality: true,
+            city: true,
+            createdAt: true
+          }
+        }
+      }
+    }),
+    prisma.property.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        images: { where: { isCover: true }, take: 1 },
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+            status: true,
+            companyName: true
+          }
+        }
+      }
+    }),
+    prisma.user.count({
+      where: { status: { not: 'DELETED' }, createdAt: { gte: sevenDaysAgo } }
+    }),
+    prisma.property.count({
+      where: { deletedAt: null, createdAt: { gte: sevenDaysAgo } }
+    })
+  ]);
+
+  const usersByRole = users.reduce((acc, u) => {
+    const key = u.role || 'USER';
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+
+  const usersByStatus = users.reduce((acc, u) => {
+    const key = u.status || 'ACTIVE';
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+
+  const uniquePosters = new Set(
+    properties
+      .map((p) => p.ownerId)
+      .filter((id) => id !== undefined && id !== null)
+  ).size;
+
+  res.status(200).json({
+    status: 'success',
+    data: {
+      summary: {
+        totalUsers: users.length,
+        recentUsers7d,
+        usersByRole,
+        usersByStatus,
+        totalProperties: properties.length,
+        recentProperties7d,
+        uniquePosters
+      },
+      users,
+      properties
     }
   });
 });

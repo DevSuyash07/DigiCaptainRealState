@@ -35,6 +35,26 @@ export const register = catchAsync(async (req, res, next) => {
     return next(new AppError('Please provide name, email, and password', 400));
   }
 
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const reservedAdminEmails = new Set(
+    [
+      'suyash@digicaptaintechnologies.com',
+      process.env.SUPERADMIN_EMAIL,
+      process.env.ADMIN_EMAIL
+    ]
+      .filter(Boolean)
+      .map((e) => String(e).trim().toLowerCase())
+  );
+
+  if (reservedAdminEmails.has(normalizedEmail)) {
+    return next(
+      new AppError(
+        'This email is reserved for the platform superadmin and cannot be registered.',
+        403
+      )
+    );
+  }
+
   const existingUser = await prisma.user.findFirst({
     where: {
       OR: [

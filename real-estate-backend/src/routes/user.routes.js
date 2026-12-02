@@ -5,6 +5,7 @@ import {
   updatePassword, 
   deleteMe, 
   getAllUsers, 
+  getSuperadminOverview, 
   updateUserStatus 
 } from '../controllers/user.controller.js';
 import { protect, restrictTo } from '../middlewares/authMiddleware.js';
@@ -37,6 +38,7 @@ router.delete('/delete-me', deleteMe);
 // Middleware: Only users with 'ADMIN' role can access routes below this line
 router.use(restrictTo('ADMIN'));
 
+router.get('/admin/overview', getSuperadminOverview);
 router.get('/', getAllUsers);
 
 // ✨ ADDED: Validation for Admin updating user status
