@@ -124,7 +124,7 @@ export default function HeroSearch({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`e.g. Golf Course Road, Whitefield, Bandra...`}
+                  placeholder={`e.g. Golf Course Road, Sector 150 Noida, Dwarka...`}
                   className="w-full pl-11 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm"
                 />
                 {searchQuery && (

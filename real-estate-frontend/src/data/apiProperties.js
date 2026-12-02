@@ -60,13 +60,17 @@ const STATUS_TO_UI = {
 
 const CITY_STATE = {
   'Delhi NCR': 'Delhi',
-  Mumbai: 'Maharashtra',
-  Bangalore: 'Karnataka',
-  Hyderabad: 'Telangana',
-  Pune: 'Maharashtra',
-  Kolkata: 'West Bengal',
-  Chennai: 'Tamil Nadu',
-  Ahmedabad: 'Gujarat'
+  Delhi: 'Delhi',
+  'New Delhi': 'Delhi',
+  Gurgaon: 'Haryana',
+  Gurugram: 'Haryana',
+  Faridabad: 'Haryana',
+  Sohna: 'Haryana',
+  Manesar: 'Haryana',
+  Bahadurgarh: 'Haryana',
+  Noida: 'Uttar Pradesh',
+  'Greater Noida': 'Uttar Pradesh',
+  Ghaziabad: 'Uttar Pradesh'
 };
 
 const ROLE_LABEL = {
