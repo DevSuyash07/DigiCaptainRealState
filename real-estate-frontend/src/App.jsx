@@ -5,6 +5,7 @@ import LocalityCards from './components/LocalityCards';
 import PropertyCard from './components/PropertyCard';
 import PropertyDetailPage from './components/PropertyDetailPage';
 import CollectionPage from './components/CollectionPage';
+import CityLandingPage from './components/CityLandingPage';
 import RoleDashboard from './components/RoleDashboard';
 import PostPropertyModal from './components/PostPropertyModal';
 import EditPropertyModal from './components/EditPropertyModal';
@@ -32,6 +33,8 @@ import {
   savePropertyEdit,
   isLocalListing
 } from './data/propertyStore';
+import { findCityPageByPath } from './data/cityPages';
+import { useDocumentMeta } from './lib/seo';
 import { useAuthUser, getStoredUser } from './auth/authStore';
 import { API_AUTH_ENABLED } from './config/featureFlags';
 import { apiFetch } from './api/client';
@@ -185,6 +188,30 @@ export default function App() {
   }, [openedApiId]);
 
   const isCollectionRoute = currentPath === '/collection' || currentPath === '/properties' || currentPath.startsWith('/collection');
+
+  // SEO city landing pages: /properties-in-delhi, /properties-in-noida, ...
+  const cityPage = findCityPageByPath(currentPath);
+
+  // One place that owns the document head, so leaving a city page puts the
+  // site-wide title and description back instead of leaving the city's behind.
+  useDocumentMeta(
+    cityPage
+      ? {
+          title: cityPage.metaTitle,
+          description: cityPage.metaDescription,
+          canonicalPath: `/${cityPage.slug}`,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: cityPage.faqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.q,
+              acceptedAnswer: { '@type': 'Answer', text: faq.a }
+            }))
+          }
+        }
+      : null
+  );
 
   const isDashboardRoute = currentPath === '/dashboard' || currentPath.startsWith('/dashboard');
 
@@ -446,6 +473,19 @@ export default function App() {
           onDeleteProperty={handleDeleteProperty}
           onOpenAuth={() => setIsAuthOpen(true)}
         />
+      ) : cityPage ? (
+        /* SEO city landing page: heading + description, listings with filters, SEO copy */
+        <CityLandingPage
+          page={cityPage}
+          properties={properties}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          shortlistIds={shortlistIds}
+          onToggleShortlist={handleToggleShortlist}
+          onNavigate={navigateTo}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onCityChange={handleCityChange}
+        />
       ) : isCollectionRoute ? (
         /* Full 99acres Detailed Collection Page with Left Filter Sidebar */
         <CollectionPage
@@ -667,7 +707,7 @@ export default function App() {
       )}
 
       {/* 99acres Footer */}
-      <Footer />
+      <Footer onNavigate={navigateTo} />
 
       {/* Post Free Property Ad Modal */}
       <PostPropertyModal
