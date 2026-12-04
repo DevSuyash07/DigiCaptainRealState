@@ -531,27 +531,50 @@ export default function PropertyDetailPage({
               </div>
 
               <div className="space-y-3 pt-4 border-t border-white/15 text-xs">
-                <a
-                  href={`tel:${property.contact?.phone || ''}`}
-                  className="flex items-center space-x-3 text-slate-200 hover:text-white bg-white/10 hover:bg-white/15 p-3 rounded-xl transition"
-                >
-                  <Phone className="w-4 h-4 text-amber-300 shrink-0" />
-                  <div>
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Mobile</span>
-                    <strong className="text-white text-sm font-black">{property.contact?.phone}</strong>
+                {/* A poster can choose not to publish a number or an email.
+                    Say so plainly rather than rendering an empty row inside a
+                    tel:/mailto: link that goes nowhere. */}
+                {property.contact?.phone ? (
+                  <a
+                    href={`tel:${property.contact.phone}`}
+                    className="flex items-center space-x-3 text-slate-200 hover:text-white bg-white/10 hover:bg-white/15 p-3 rounded-xl transition"
+                  >
+                    <Phone className="w-4 h-4 text-amber-300 shrink-0" />
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Mobile</span>
+                      <strong className="text-white text-sm font-black">{property.contact.phone}</strong>
+                    </div>
+                  </a>
+                ) : (
+                  <div className="flex items-center space-x-3 text-slate-300 bg-white/5 p-3 rounded-xl">
+                    <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Mobile</span>
+                      <span className="text-slate-300 font-medium">Not shared — use the callback form below</span>
+                    </div>
                   </div>
-                </a>
+                )}
 
-                <a
-                  href={`mailto:${property.contact?.email || ''}`}
-                  className="flex items-center space-x-3 text-slate-200 hover:text-white bg-white/10 hover:bg-white/15 p-3 rounded-xl transition truncate"
-                >
-                  <Mail className="w-4 h-4 text-amber-300 shrink-0" />
-                  <div className="truncate">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Email</span>
-                    <span className="text-white font-medium truncate block">{property.contact?.email}</span>
+                {property.contact?.email ? (
+                  <a
+                    href={`mailto:${property.contact.email}`}
+                    className="flex items-center space-x-3 text-slate-200 hover:text-white bg-white/10 hover:bg-white/15 p-3 rounded-xl transition truncate"
+                  >
+                    <Mail className="w-4 h-4 text-amber-300 shrink-0" />
+                    <div className="truncate">
+                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Email</span>
+                      <span className="text-white font-medium truncate block">{property.contact.email}</span>
+                    </div>
+                  </a>
+                ) : (
+                  <div className="flex items-center space-x-3 text-slate-300 bg-white/5 p-3 rounded-xl">
+                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Direct Email</span>
+                      <span className="text-slate-300 font-medium">Not shared — use the callback form below</span>
+                    </div>
                   </div>
-                </a>
+                )}
               </div>
 
               {/* Instant Callback Form */}
