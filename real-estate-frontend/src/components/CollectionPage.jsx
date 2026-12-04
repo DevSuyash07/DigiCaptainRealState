@@ -57,8 +57,17 @@ export default function CollectionPage({
   shortlistIds = [],
   onToggleShortlist,
   onNavigate,
-  onOpenAuth
+  onOpenAuth,
+  // City landing pages (/properties-in-noida and friends) pass these three.
+  // cityFilter replaces the loose NCR-wide city match with a strict per-city
+  // one, cityLabel is what the heading/breadcrumb should say, and headingTag
+  // drops this title to an h2 so the landing page keeps the only h1.
+  cityFilter = null,
+  cityLabel = '',
+  headingTag = 'h1'
 }) {
+  const ResultsHeading = headingTag;
+  const displayCity = cityLabel || selectedCity;
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypes, setSelectedTypes] = useState(['all']);
@@ -231,7 +240,11 @@ export default function CollectionPage({
   const filteredProperties = useMemo(() => {
     return properties.filter((prop) => {
       // 1. City Filter — Gurgaon / Noida / Faridabad bhi "Delhi NCR" me aate hain
-      if (selectedCity && !cityMatches(prop.city, selectedCity)) {
+      if (cityFilter) {
+        // A city landing page is about one city only, so this stays strict
+        // even while searching.
+        if (!cityFilter(prop)) return false;
+      } else if (selectedCity && !cityMatches(prop.city, selectedCity)) {
         if (!searchQuery) return false;
       }
 
@@ -329,6 +342,7 @@ export default function CollectionPage({
   }, [
     properties,
     selectedCity,
+    cityFilter,
     activeTab,
     selectedTypes,
     selectedBhks,
@@ -869,7 +883,7 @@ export default function CollectionPage({
               {activeTab === 'rent' ? 'Properties for Rent' : activeTab === 'commercial' ? 'Commercial Properties' : activeTab === 'plot' ? 'Plots & Land' : 'Properties for Sale'}
             </span>
             <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="font-bold text-brand-700">{selectedCity}</span>
+            <span className="font-bold text-brand-700">{displayCity}</span>
           </nav>
 
           {/* Quick Back button */}
@@ -902,10 +916,10 @@ export default function CollectionPage({
               
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                    {filteredProperties.length} Properties in {selectedCity}
+                  <ResultsHeading className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {filteredProperties.length} Properties in {displayCity}
                     {activeTab === 'rent' ? ' for Rent' : activeTab === 'commercial' ? ' - Commercial' : activeTab === 'plot' ? ' - Plots/Land' : ' for Sale'}
-                  </h1>
+                  </ResultsHeading>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Verified real estate listings with photos, floor plans & direct owner / agent contacts
                   </p>
@@ -1100,7 +1114,7 @@ export default function CollectionPage({
                 <Building2 className="w-16 h-16 text-slate-300 mx-auto mb-3" />
                 <h3 className="text-xl font-black text-slate-800">No properties match your filters</h3>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
-                  We couldn't find any properties matching all your filter criteria in {selectedCity}. Try loosening price or bedroom filters.
+                  We couldn't find any properties matching all your filter criteria in {displayCity}. Try loosening price or bedroom filters.
                 </p>
                 <button
                   onClick={resetAllFilters}

@@ -1,10 +1,19 @@
 import React from 'react';
 import { useAuthUser, isListerRole } from '../auth/authStore';
+import { CITY_PAGES, cityPagePath } from '../data/cityPages';
 import { Building2, ShieldCheck, Sparkles, Phone, Mail, MapPin } from 'lucide-react';
 
-export default function Footer() {
+export default function Footer({ onNavigate }) {
   const authUser = useAuthUser();
   const canPostProperty = !authUser || isListerRole(authUser);
+
+  // Real hrefs so the city pages are crawlable, with SPA navigation when the
+  // app passes a navigate handler.
+  const goTo = (path) => (event) => {
+    if (!onNavigate) return;
+    event.preventDefault();
+    onNavigate(path);
+  };
 
   return (
     <footer className="bg-[#00203d] text-slate-300 pt-16 pb-12 border-t border-slate-800">
@@ -43,12 +52,17 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Popular NCR Cities</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><a href="#" className="hover:text-amber-400 transition">Properties in Delhi NCR</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Flats in Gurgaon</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Apartments in Noida</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Villas in Greater Noida</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Homes in Faridabad</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition">Commercial in Ghaziabad</a></li>
+              {CITY_PAGES.map((city) => (
+                <li key={city.slug}>
+                  <a
+                    href={cityPagePath(city)}
+                    onClick={goTo(cityPagePath(city))}
+                    className="hover:text-amber-400 transition"
+                  >
+                    Properties in {city.cityName}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
