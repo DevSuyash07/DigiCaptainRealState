@@ -15,6 +15,7 @@
 // carries, and `verified` stays false until a real listing row says so.
 
 import { INITIAL_PROPERTIES } from './mockProperties';
+import { REAL_LISTINGS } from './realListings';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 
@@ -32,7 +33,13 @@ const truthy = (val) => {
 export const SHOW_SAMPLE_LISTINGS = truthy(env.VITE_SHOW_SAMPLE_LISTINGS);
 
 // What the public feed is allowed to add on top of the database rows.
-export const SAMPLE_FEED = SHOW_SAMPLE_LISTINGS ? INITIAL_PROPERTIES : [];
+//
+// REAL_LISTINGS is real inventory supplied by the site owner, so it is always
+// shown. INITIAL_PROPERTIES is demo content and stays behind the switch above.
+export const SAMPLE_FEED = [
+  ...REAL_LISTINGS,
+  ...(SHOW_SAMPLE_LISTINGS ? INITIAL_PROPERTIES : [])
+];
 
 // ---------------------------------------------------------------------------
 // Enum -> UI vocabulary. The right-hand values are the ones the filter option
