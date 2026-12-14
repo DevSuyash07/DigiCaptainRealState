@@ -105,7 +105,7 @@ export default function AuthModal({ isOpen, onClose }) {
           </button>
           <div className="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase mb-1">
             <ShieldCheck className="w-4 h-4" />
-            <span>Secure 99acres Portal</span>
+            <span>Secure NCRBRIX Portal</span>
           </div>
           <h3 className="text-2xl font-black">{mode === 'login' ? 'Welcome Back' : 'Create an Account'}</h3>
           <p className="text-xs text-slate-300 mt-1">

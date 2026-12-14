@@ -27,7 +27,7 @@ import {
 import { 
   CITIES, 
   PROPERTY_TYPES, 
-  BHK_OPTIONS, 
+  getPropertyConfig, 
   FURNISHING_OPTIONS, 
   POSSESSION_OPTIONS, 
   FACING_OPTIONS, 
@@ -155,6 +155,8 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
 
   const inputClass = 'w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500';
   const labelClass = 'block text-xs font-bold text-slate-700 uppercase mb-1.5';
+  const currentConfig = getPropertyConfig(formData.type);
+  const isNonResidential = formData.type === 'commercial' || formData.type === 'plot';
 
   const handleAutoTitle = () => {
     const typeObj = PROPERTY_TYPES.find(t => t.id === formData.type);
@@ -355,9 +357,9 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
       areaSqFt: areaNum,
       carpetAreaSqFt: Number(formData.carpetAreaSqFt) || Math.round(areaNum * 0.78),
       bhk: formData.bhk,
-      bedrooms: Number(formData.bedrooms) || 3,
-      baths: Number(formData.baths) || 2,
-      balconies: Number(formData.balconies) || 2,
+      bedrooms: isNonResidential ? 0 : (Number(formData.bedrooms) || 3),
+      baths: formData.type === 'plot' ? 0 : (Number(formData.baths) || 2),
+      balconies: isNonResidential ? 0 : (Number(formData.balconies) || 0),
       type: formData.type,
       purpose: formData.purpose === 'pg' ? 'rent' : formData.purpose,
       furnishing: formData.furnishing,
@@ -412,11 +414,11 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
         <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white px-5 sm:px-8 py-4 flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 font-black flex items-center justify-center text-sm shadow">
-              99
+              NB
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="font-extrabold text-lg sm:text-xl tracking-tight">Post Property on 99acres</h3>
+                <h3 className="font-extrabold text-lg sm:text-xl tracking-tight">Post Property on NCRBRIX</h3>
                 <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
                   100% FREE
                 </span>
@@ -490,7 +492,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
               </div>
               <div className="space-y-2">
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900">
-                  🎉 Property Listed Successfully on 99acres!
+                  🎉 Property Listed Successfully on NCRBRIX!
                 </h3>
                 <p className="text-sm text-slate-600 max-w-lg mx-auto">
                   Your ad has been created with rich photos, video walkthrough and amenities checklist. It is now active and ready for buyers.
@@ -601,7 +603,25 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                         <button
                           key={t.id}
                           type="button"
-                          onClick={() => setFormData({ ...formData, type: t.id })}
+                          onClick={() => {
+                            const nextConfig = getPropertyConfig(t.id);
+                            const nextBhk = nextConfig.options.includes(formData.bhk)
+                              ? formData.bhk
+                              : nextConfig.options[0];
+                            const nextNonRes = t.id === 'commercial' || t.id === 'plot';
+                            const nextBedrooms = nextNonRes ? 0 : (parseInt(nextBhk, 10) || 1);
+                            setFormData((prev) => ({
+                              ...prev,
+                              type: t.id,
+                              bhk: nextBhk,
+                              bedrooms: nextBedrooms,
+                              ...(t.id === 'plot'
+                                ? { baths: 0, balconies: 0 }
+                                : prev.type === 'plot'
+                                  ? { baths: 2, balconies: t.id === 'commercial' ? 0 : 1 }
+                                  : {})
+                            }));
+                          }}
                           className={`py-3 px-3.5 rounded-xl text-xs font-bold border text-left transition flex items-center space-x-2.5 ${
                             formData.type === t.id
                               ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
@@ -616,69 +636,75 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                   </div>
 
                   <div>
-                    <label className={labelClass}>BHK / Bedroom Configuration:</label>
-                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                      {BHK_OPTIONS.map((bhk) => (
+                    <label className={labelClass}>{currentConfig.label}</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                      {currentConfig.options.map((option) => (
                         <button
-                          key={bhk}
+                          key={option}
                           type="button"
                           onClick={() => {
-                            const bedCount = parseInt(bhk, 10) || 1;
-                            setFormData({ ...formData, bhk, bedrooms: bedCount });
+                            const bedCount = isNonResidential ? 0 : (parseInt(option, 10) || 1);
+                            setFormData({ ...formData, bhk: option, bedrooms: bedCount });
                           }}
                           className={`py-2.5 px-2 text-xs font-black rounded-xl border text-center transition ${
-                            formData.bhk === bhk
+                            formData.bhk === option
                               ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
                               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
-                          {bhk}
+                          {option}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div>
-                      <label className={labelClass}>Bathrooms:</label>
-                      <div className="flex items-center space-x-2">
-                        {[1, 2, 3, 4, 5].map((num) => (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, baths: num })}
-                            className={`flex-1 py-2 rounded-xl text-xs font-black border text-center transition ${
-                              formData.baths === num
-                                ? 'bg-brand-600 text-white border-brand-600'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        ))}
+                  {formData.type !== 'plot' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                      <div>
+                        <label className={labelClass}>
+                          {formData.type === 'commercial' ? 'Washrooms:' : 'Bathrooms:'}
+                        </label>
+                        <div className="flex items-center space-x-2">
+                          {[1, 2, 3, 4, 5].map((num) => (
+                            <button
+                              key={num}
+                              type="button"
+                              onClick={() => setFormData({ ...formData, baths: num })}
+                              className={`flex-1 py-2 rounded-xl text-xs font-black border text-center transition ${
+                                formData.baths === num
+                                  ? 'bg-brand-600 text-white border-brand-600'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {num}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
 
-                    <div>
-                      <label className={labelClass}>Balconies:</label>
-                      <div className="flex items-center space-x-2">
-                        {[0, 1, 2, 3, 4].map((num) => (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, balconies: num })}
-                            className={`flex-1 py-2 rounded-xl text-xs font-black border text-center transition ${
-                              formData.balconies === num
-                                ? 'bg-brand-600 text-white border-brand-600'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        ))}
-                      </div>
+                      {formData.type !== 'commercial' && (
+                        <div>
+                          <label className={labelClass}>Balconies:</label>
+                          <div className="flex items-center space-x-2">
+                            {[0, 1, 2, 3, 4].map((num) => (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => setFormData({ ...formData, balconies: num })}
+                                className={`flex-1 py-2 rounded-xl text-xs font-black border text-center transition ${
+                                  formData.balconies === num
+                                    ? 'bg-brand-600 text-white border-brand-600'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {num}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
 
                   <div className="pt-6 border-t border-slate-200 flex justify-end">
                     <button
@@ -1004,7 +1030,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                   <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3 text-amber-900">
                     <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                     <div className="text-xs">
-                      <strong className="block text-amber-950 font-black">99acres Verification Advantage:</strong>
+                      <strong className="block text-amber-950 font-black">NCRBRIX Verification Advantage:</strong>
                       Properties with 5+ photos and a video walkthrough receive up to <strong>8x more inquiries</strong> and reach top search rankings.
                     </div>
                   </div>

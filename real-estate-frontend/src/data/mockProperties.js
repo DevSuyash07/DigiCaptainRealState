@@ -22,6 +22,40 @@ export const PROPERTY_TYPES = [
 
 export const BHK_OPTIONS = ['1 RK / 1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK'];
 
+export const PROPERTY_CONFIG_BY_TYPE = {
+  apartment: {
+    label: 'BHK / Bedroom Configuration:',
+    options: BHK_OPTIONS,
+  },
+  'builder-floor': {
+    label: 'BHK / Bedroom Configuration:',
+    options: BHK_OPTIONS,
+  },
+  villa: {
+    label: 'BHK / Bedroom Configuration:',
+    options: BHK_OPTIONS,
+  },
+  penthouse: {
+    label: 'BHK / Bedroom Configuration:',
+    options: ['3 BHK', '4 BHK', '5+ BHK', 'Duplex Penthouse', 'Triplex Penthouse'],
+  },
+  commercial: {
+    label: 'Commercial Space / Office Type:',
+    options: ['Office Space', 'Bare Shell Office', 'Furnished Office', 'Retail Shop / Showroom', 'Co-working / Cabin'],
+  },
+  plot: {
+    label: 'Plot / Land Type:',
+    options: ['Residential Plot', 'Corner Plot', 'Gated Township Plot', 'Farm House Land', 'Commercial Plot'],
+  },
+};
+
+export function getPropertyConfig(type) {
+  return PROPERTY_CONFIG_BY_TYPE[type] || {
+    label: 'BHK / Bedroom Configuration:',
+    options: BHK_OPTIONS,
+  };
+}
+
 export const BUDGET_RANGES = [
   { label: 'Any Budget', min: 0, max: 1000000000 },
   { label: 'Under ₹ 50 Lac', min: 0, max: 5000000 },

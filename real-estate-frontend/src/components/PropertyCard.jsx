@@ -44,7 +44,7 @@ export default function PropertyCard({
     if (navigator.share) {
       navigator.share({
         title: property.title,
-        text: `Check out this property on 99acres: ${property.title} in ${property.locality}`,
+        text: `Check out this property on NCRBRIX: ${property.title} in ${property.locality}`,
         url: url,
       }).catch(() => {});
     } else {

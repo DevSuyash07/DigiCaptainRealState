@@ -11,7 +11,7 @@ import {
 import {
   CITIES,
   PROPERTY_TYPES,
-  BHK_OPTIONS,
+  getPropertyConfig,
   FURNISHING_OPTIONS,
   POSSESSION_OPTIONS,
   POSTED_BY_OPTIONS,
@@ -66,7 +66,8 @@ export default function EditPropertyModal({ isOpen, property, onClose, onSave })
     }
   }, [isOpen, property]);
 
-  const bhkOptions = useMemo(() => withCurrent(BHK_OPTIONS, form.bhk), [form.bhk]);
+  const configMeta = useMemo(() => getPropertyConfig(form.type), [form.type]);
+  const bhkOptions = useMemo(() => withCurrent(configMeta.options, form.bhk), [configMeta.options, form.bhk]);
   const possessionOptions = useMemo(
     () => withCurrent(POSSESSION_OPTIONS, form.possession),
     [form.possession]
@@ -211,7 +212,19 @@ export default function EditPropertyModal({ isOpen, property, onClose, onSave })
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className={labelClass}>Property Type</label>
-                  <select value={form.type} onChange={setField('type')} className={inputClass}>
+                  <select
+                    value={form.type}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      const nextConfig = getPropertyConfig(nextType);
+                      setForm((prev) => ({
+                        ...prev,
+                        type: nextType,
+                        bhk: nextConfig.options.includes(prev.bhk) ? prev.bhk : nextConfig.options[0]
+                      }));
+                    }}
+                    className={inputClass}
+                  >
                     {PROPERTY_TYPES.filter((t) => t.id !== 'all').map((t) => (
                       <option key={t.id} value={t.id}>{t.label}</option>
                     ))}
@@ -225,7 +238,7 @@ export default function EditPropertyModal({ isOpen, property, onClose, onSave })
                   </select>
                 </div>
                 <div>
-                  <label className={labelClass}>Configuration</label>
+                  <label className={labelClass}>{configMeta.label.replace(/:$/, '')}</label>
                   <select value={form.bhk} onChange={setField('bhk')} className={inputClass}>
                     {bhkOptions.map((b) => (
                       <option key={b} value={b}>{b || 'Not specified'}</option>

@@ -81,7 +81,7 @@ export default function PropertyDetailPage({
     if (navigator.share) {
       navigator.share({
         title: property.title,
-        text: `Check out ${property.title} in ${property.locality}, ${property.city} on 99acres`,
+        text: `Check out ${property.title} in ${property.locality}, ${property.city} on NCRBRIX`,
         url: url
       }).catch(() => {});
     } else {
