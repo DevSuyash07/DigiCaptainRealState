@@ -150,7 +150,7 @@ export default function PropertyDetailModal({
                   {property.verified && (
                     <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center">
                       <ShieldCheck className="w-4 h-4 mr-1 text-emerald-600" />
-                      99acres Verified Property
+                      NCRBRIX Verified Property
                     </span>
                   )}
                 </div>
@@ -333,7 +333,7 @@ export default function PropertyDetailModal({
                       </p>
                     )}
                     <p className="text-[10px] text-slate-400 text-center">
-                      By submitting you agree to 99acres Terms of Use and Privacy Policy.
+                      By submitting you agree to NCRBRIX Terms of Use and Privacy Policy.
                     </p>
                   </form>
                 )}
