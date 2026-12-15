@@ -710,6 +710,39 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                     </div>
                   )}
 
+                  {formData.type !== 'plot' && formData.type !== 'commercial' && (
+                    <div className="pt-2">
+                      <label className={labelClass}>Other Rooms (Optional):</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['Pooja Room', 'Servant Room', 'Store Room', 'Study Room'].map((room) => {
+                          const selected = formData.otherRooms.includes(room);
+                          return (
+                            <button
+                              key={room}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  otherRooms: prev.otherRooms.includes(room)
+                                    ? prev.otherRooms.filter((r) => r !== room)
+                                    : [...prev.otherRooms, room]
+                                }))
+                              }
+                              className={`py-2 px-3 rounded-xl text-xs font-black border text-center transition ${
+                                selected
+                                  ? 'bg-brand-600 text-white border-brand-600'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {room}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="pt-6 border-t border-slate-200 flex justify-end">
                     <button
                       type="button"
