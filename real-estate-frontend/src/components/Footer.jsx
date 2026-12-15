@@ -44,7 +44,6 @@ export default function Footer({ onNavigate }) {
             </p>
             <div className="text-xs text-slate-400 space-y-1">
               <p>📍 NCRBRIX Technologies</p>
-              <p>📞 1800-41-99099 (Toll Free)</p>
               <p>✉️ support@ncrbrix.com</p>
             </div>
           </div>
