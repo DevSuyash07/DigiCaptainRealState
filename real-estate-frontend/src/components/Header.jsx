@@ -198,7 +198,6 @@ export default function Header({
             <span className="flex items-center text-amber-400 font-medium">
               <Sparkles className="w-3.5 h-3.5 mr-1" /> Delhi NCR's #1 Property &amp; Real Estate Portal
             </span>
-            <span>Toll Free Support: <strong className="text-white">1800-41-99099</strong></span>
             <span>RERA Approved Projects Only</span>
           </div>
           <div className="flex items-center space-x-4">
