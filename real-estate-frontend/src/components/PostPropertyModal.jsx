@@ -100,6 +100,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
     bedrooms: 3,
     baths: 3,
     balconies: 2,
+    otherRooms: [],
     city: 'Delhi NCR',
     locality: '',
     projectName: '',
@@ -360,6 +361,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
       bedrooms: isNonResidential ? 0 : (Number(formData.bedrooms) || 3),
       baths: formData.type === 'plot' ? 0 : (Number(formData.baths) || 2),
       balconies: isNonResidential ? 0 : (Number(formData.balconies) || 0),
+      otherRooms: isNonResidential ? [] : (formData.otherRooms || []),
       type: formData.type,
       purpose: formData.purpose === 'pg' ? 'rent' : formData.purpose,
       furnishing: formData.furnishing,
@@ -616,10 +618,12 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                               bhk: nextBhk,
                               bedrooms: nextBedrooms,
                               ...(t.id === 'plot'
-                                ? { baths: 0, balconies: 0 }
+                                ? { baths: 0, balconies: 0, otherRooms: [] }
                                 : prev.type === 'plot'
-                                  ? { baths: 2, balconies: t.id === 'commercial' ? 0 : 1 }
-                                  : {})
+                                  ? { baths: 2, balconies: t.id === 'commercial' ? 0 : 1, ...(t.id === 'commercial' ? { otherRooms: [] } : {}) }
+                                  : t.id === 'commercial'
+                                    ? { otherRooms: [] }
+                                    : {})
                             }));
                           }}
                           className={`py-3 px-3.5 rounded-xl text-xs font-bold border text-left transition flex items-center space-x-2.5 ${
@@ -703,6 +707,39 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                           </div>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {formData.type !== 'plot' && formData.type !== 'commercial' && (
+                    <div className="pt-2">
+                      <label className={labelClass}>Other Rooms (Optional):</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['Pooja Room', 'Servant Room', 'Store Room', 'Study Room'].map((room) => {
+                          const selected = formData.otherRooms.includes(room);
+                          return (
+                            <button
+                              key={room}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  otherRooms: prev.otherRooms.includes(room)
+                                    ? prev.otherRooms.filter((r) => r !== room)
+                                    : [...prev.otherRooms, room]
+                                }))
+                              }
+                              className={`py-2 px-3 rounded-xl text-xs font-black border text-center transition ${
+                                selected
+                                  ? 'bg-brand-600 text-white border-brand-600'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {room}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
