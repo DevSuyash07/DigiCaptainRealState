@@ -100,6 +100,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
     bedrooms: 3,
     baths: 3,
     balconies: 2,
+    otherRooms: [],
     city: 'Delhi NCR',
     locality: '',
     projectName: '',
@@ -360,6 +361,7 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
       bedrooms: isNonResidential ? 0 : (Number(formData.bedrooms) || 3),
       baths: formData.type === 'plot' ? 0 : (Number(formData.baths) || 2),
       balconies: isNonResidential ? 0 : (Number(formData.balconies) || 0),
+      otherRooms: isNonResidential ? [] : (formData.otherRooms || []),
       type: formData.type,
       purpose: formData.purpose === 'pg' ? 'rent' : formData.purpose,
       furnishing: formData.furnishing,
@@ -616,10 +618,12 @@ export default function PostPropertyModal({ isOpen, onClose, onPropertyAdded }) 
                               bhk: nextBhk,
                               bedrooms: nextBedrooms,
                               ...(t.id === 'plot'
-                                ? { baths: 0, balconies: 0 }
+                                ? { baths: 0, balconies: 0, otherRooms: [] }
                                 : prev.type === 'plot'
-                                  ? { baths: 2, balconies: t.id === 'commercial' ? 0 : 1 }
-                                  : {})
+                                  ? { baths: 2, balconies: t.id === 'commercial' ? 0 : 1, ...(t.id === 'commercial' ? { otherRooms: [] } : {}) }
+                                  : t.id === 'commercial'
+                                    ? { otherRooms: [] }
+                                    : {})
                             }));
                           }}
                           className={`py-3 px-3.5 rounded-xl text-xs font-bold border text-left transition flex items-center space-x-2.5 ${
