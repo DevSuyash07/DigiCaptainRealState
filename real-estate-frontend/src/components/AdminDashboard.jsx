@@ -12,7 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
   Ban,
-  CheckCircle2
+  CheckCircle2,
+  Trash2
 } from 'lucide-react';
 import { getLocalListings } from '../data/propertyStore';
 import { API_BASE_URL } from '../config/featureFlags';
@@ -96,6 +97,7 @@ export default function AdminDashboard({ user, onNavigate }) {
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [expandedUserId, setExpandedUserId] = useState(null);
   const [updatingUserId, setUpdatingUserId] = useState(null);
+  const [deletingPropertyId, setDeletingPropertyId] = useState(null);
   const [actionError, setActionError] = useState('');
 
   const load = useCallback(async () => {
@@ -193,6 +195,51 @@ export default function AdminDashboard({ user, onNavigate }) {
     } finally {
       setUpdatingUserId(null);
     }
+  };
+
+  // Superadmin removal of a listing. The backend soft-deletes the row
+  // (DELETE /api/v1/properties/:id already allows role ADMIN), so the listing
+  // stops showing for every visitor, not just in this browser. Nothing is taken
+  // off the screen unless the API confirms the delete.
+  const handleDeleteProperty = async (prop) => {
+    if (!prop || prop.id === undefined || prop.id === null) return;
+    if (
+      !window.confirm(
+        `Remove "${titleOf(prop)}"? The listing stops showing on the site for everyone.`
+      )
+    ) {
+      return;
+    }
+    const gone = String(prop.id);
+    setDeletingPropertyId(gone);
+    setActionError('');
+    try {
+      await apiFetch(`/api/v1/properties/${prop.id}`, { method: 'DELETE' });
+    } catch (err) {
+      setActionError(
+        `Not removed — ${
+          err && err.message ? err.message : 'the properties API refused the request'
+        }`
+      );
+      setDeletingPropertyId(null);
+      return;
+    }
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (!Array.isArray(u.properties) || !u.properties.some((p) => String(p.id) === gone)) {
+          return u;
+        }
+        const kept = u.properties.filter((p) => String(p.id) !== gone);
+        const nextCount =
+          u._count && Number.isFinite(Number(u._count.properties))
+            ? { ...u._count, properties: Math.max(0, Number(u._count.properties) - 1) }
+            : u._count;
+        return { ...u, properties: kept, _count: nextCount };
+      })
+    );
+    setRows((prev) => prev.filter((p) => String(p.id) !== gone));
+    setTotal((prev) => (typeof prev === 'number' && Number.isFinite(prev) ? Math.max(0, prev - 1) : prev));
+    setDeletingPropertyId(null);
   };
 
   const localListings = useMemo(() => getLocalListings(), []);
@@ -599,6 +646,22 @@ export default function AdminDashboard({ user, onNavigate }) {
                                       ₹ {formatPrice(p.price)} · {String(p.propertyFor || '').toLowerCase()} ·{' '}
                                       {formatDate(p.createdAt)}
                                     </p>
+                                    <div className="mt-2 pt-2 border-t border-slate-100 flex justify-end">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteProperty(p)}
+                                        disabled={deletingPropertyId === String(p.id)}
+                                        title="Remove this listing from the site"
+                                        className="inline-flex items-center space-x-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-700 text-[11px] font-bold hover:bg-rose-50 disabled:opacity-60"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                        <span>
+                                          {deletingPropertyId === String(p.id)
+                                            ? 'Removing…'
+                                            : 'Remove property'}
+                                        </span>
+                                      </button>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
@@ -624,12 +687,13 @@ export default function AdminDashboard({ user, onNavigate }) {
                   <th className="px-4 py-3">For</th>
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Posted on</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProperties.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center">
+                    <td colSpan={6} className="px-4 py-10 text-center">
                       <p className="text-sm font-bold text-slate-700">
                         {status === 'loading'
                           ? 'Reading the properties API…'
@@ -661,6 +725,20 @@ export default function AdminDashboard({ user, onNavigate }) {
                         </td>
                         <td className="px-4 py-3 font-bold text-slate-900">₹ {formatPrice(prop.price)}</td>
                         <td className="px-4 py-3 text-slate-600">{formatDate(prop.createdAt)}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProperty(prop)}
+                            disabled={deletingPropertyId === String(prop.id)}
+                            title="Remove this listing from the site"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 text-[11px] font-bold hover:bg-rose-50 disabled:opacity-60"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>
+                              {deletingPropertyId === String(prop.id) ? 'Removing…' : 'Remove property'}
+                            </span>
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
